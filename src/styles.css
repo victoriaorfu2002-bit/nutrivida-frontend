@@ -1,0 +1,498 @@
+:root {
+    --color-primario: #4CAF50;
+    --color-secundario: #2E7D32;
+    --color-portada: #81C784;
+    --color-fondo: #f5f7f5;
+    --color-texto: #333333;
+    --color-tarjeta: #ffffff;
+}
+
+body {
+    margin: 0;
+    background-color: var(--color-fondo);
+    font-family: "Times New Roman", Times, serif;
+}
+
+
+.contenedor-servicios {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+}
+
+.tarjeta-servicio {
+    border: 1px solid lightgray;
+    text-align: center;
+    flex: 1 1 250px;
+    padding: 20px;
+    border-radius: 10px;
+    background-color: var(--color-tarjeta);
+    box-shadow: 0 2px 5px lightgray;
+}
+
+#servicios {
+    padding: 40px 20px;
+}
+
+#servicios h2 {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.tarjeta-servicio p {
+    line-height: 1.5;
+    color: dimgray;
+}
+
+.tarjeta-servicio h3 {
+    font-size: 20px;
+    color: darkgreen;
+}
+
+.buscador-servicios {
+    display: flex;
+    flex-direction: column;
+    max-width: 500px;
+    margin: 0 auto 20px;
+    gap: 8px;
+}
+
+.buscador-servicios input {
+    padding: 10px;
+    border: 1px solid lightgray;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+.filtros-servicios {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 30px;
+}
+
+.filtros-servicios button {
+    padding: 10px 16px;
+    border: 1px solid darkgreen;
+    border-radius: 8px;
+    background-color: var(--color-tarjeta);
+    color: darkgreen;
+    cursor: pointer;
+}
+
+.filtros-servicios button:hover {
+    background-color: darkgreen;
+    color: white;
+}
+
+
+.contenedor-nutricionistas {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.tarjeta-nutricionista img {
+    width: 150px;
+    height: 150px;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+.tarjeta-nutricionista {
+    flex: 1 1 200px;
+    text-align: center;
+    padding: 20px;
+    border: 1px solid lightgray;
+    border-radius: 10px;
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+    max-width: 280px;
+    margin-bottom: 15px;
+}
+
+.tarjeta-nutricionista:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 5px 15px lightgray;
+}
+
+#nutricionistas {
+    padding: 40px 20px;
+}
+
+#nutricionistas h2 {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+.tarjeta-nutricionista h3 {
+    margin-bottom: 8px;
+}
+
+.tarjeta-nutricionista p {
+    margin: 0;
+    line-height: 1.5;
+}
+
+.encabezado-principal {
+    background-color: var(--color-primario);
+    color: white;
+    padding: 1rem 5%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
+
+.logo {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 1.5rem;
+    font-weight: bold;
+}
+
+.logo img {
+    width: 50px;
+    height: 50px;
+    object-fit: contain;
+}
+
+.navegacion-principal ul {
+    list-style: none;
+    display: flex;
+    gap: 1.5rem;
+}
+
+.navegacion-principal a {
+    color: white;
+    text-decoration: none;
+    font-weight: 500;
+    transition: opacity 0.3s;
+}
+
+.navegacion-principal a:hover {
+    opacity: 0.8;
+    text-decoration: underline;
+}
+
+.portada {
+    background-color: var(--color-portada);
+    color: white;
+    text-align: center;
+    padding: 60px 20px;
+}
+
+.portada-contenido {
+    max-width: 100%;
+    margin: 0 auto;
+}
+
+.portada-contenido h1 {
+    margin: 0 0 12px 0;
+    font-size: 36px;
+}
+
+.portada-contenido p {
+    margin: 0 0 6px 0;
+    font-size: 16px;
+}
+
+.seccion-contacto {
+    margin-top: 0;
+    padding: 4rem 5%;
+}
+
+.formulario-contacto {
+    max-width: 600px;
+    margin: 0 auto;
+    background-color: var(--color-tarjeta);
+    padding: 3rem;
+    border-radius: 10px;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+}
+
+.introduccion-contacto {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.titulo-contacto {
+    color: var(--color-secundario);
+    font-size: 2rem;
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+}
+
+.texto-introduccion {
+    color: #666;
+    font-size: 0.95rem;
+}
+
+.campo-obligatorio {
+    color: #d32f2f;
+}
+
+.grupo-formulario {
+    margin-bottom: 1.5rem;
+}
+
+.grupo-formulario label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: 500;
+    color: var(--color-texto);
+}
+
+.control-formulario {
+    width: 100%;
+    padding: 0.8rem;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    font-size: 1rem;
+    transition: border-color 0.3s;
+}
+
+.control-formulario:focus {
+    outline: none;
+    border-color: var(--color-primario);
+    box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.2);
+}
+
+textarea.control-formulario {
+    resize: vertical;
+    min-height: 120px;
+}
+
+.control-formulario.is-invalid {
+    border-color: #d32f2f !important;
+    background-color: #fdecec !important;
+}
+
+.control-formulario.is-valid {
+    border-color: var(--color-secundario) !important;
+    background-color: #f0fdf4 !important;
+}
+
+.control-formulario:disabled {
+    background-color: #e9ecef;
+    cursor: not-allowed;
+}
+
+.error {
+    color: #d32f2f;
+    font-size: 0.85rem;
+    margin-top: 0.35rem;
+    min-height: 1.2em;
+    font-weight: 500;
+}
+
+.hint {
+    color: #666;
+    font-size: 0.82rem;
+    margin-top: 0.35rem;
+}
+
+.grupo-checkbox {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.65rem;
+}
+
+.grupo-checkbox input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    margin-top: 3px;
+    accent-color: var(--color-primario);
+    cursor: pointer;
+}
+
+.grupo-checkbox input[type="checkbox"].is-invalid {
+    outline: 2px solid #d32f2f;
+    outline-offset: 2px;
+}
+
+.grupo-checkbox label {
+    margin-bottom: 0;
+    font-size: 0.9rem;
+    cursor: pointer;
+    line-height: 1.4;
+}
+
+.grupo-envio {
+    margin-top: 2rem;
+}
+
+.boton-enviar {
+    display: block;
+    width: 100%;
+    background-color: var(--color-primario);
+    color: white;
+    border: none;
+    padding: 1rem 2rem;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 1.1rem;
+    transition: background-color 0.3s, transform 0.2s, box-shadow 0.2s;
+    box-shadow: 0 4px 10px rgba(76, 175, 80, 0.3);
+}
+
+.boton-enviar:hover {
+    background-color: var(--color-secundario);
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(46, 125, 50, 0.4);
+}
+
+.boton-enviar:active {
+    transform: translateY(0);
+}
+
+.boton-reiniciar {
+    background-color: var(--color-secundario);
+    color: white;
+    border: none;
+    padding: 0.8rem 1.8rem;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: 600;
+    font-size: 1rem;
+    transition: background-color 0.3s;
+}
+
+.boton-reiniciar:hover {
+    background-color: var(--color-primario);
+}
+
+.oculto {
+    display: none !important;
+}
+
+.panel-exito {
+    text-align: center;
+    padding: 1.5rem 0.5rem;
+    animation: aparecer 0.4s ease-in-out;
+}
+
+@keyframes aparecer {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.icono-exito {
+    font-size: 3.5rem;
+    color: var(--color-primario);
+    margin-bottom: 1rem;
+}
+
+.panel-exito h3 {
+    color: var(--color-secundario);
+    font-size: 1.8rem;
+    margin-bottom: 0.8rem;
+}
+
+.panel-exito p {
+    color: var(--color-texto);
+    margin-bottom: 1rem;
+    font-size: 1.05rem;
+    line-height: 1.6;
+}
+
+.resumen-exito {
+    background-color: var(--color-fondo);
+    border: 1px solid #dcdcdc;
+    border-radius: 8px;
+    padding: 1.2rem;
+    margin: 1.5rem 0;
+    text-align: left;
+    font-size: 0.95rem;
+}
+
+.resumen-exito p {
+    margin-bottom: 0.5rem;
+    font-size: 0.95rem;
+}
+
+.resumen-exito p:last-child {
+    margin-bottom: 0;
+}
+
+.texto-panel-exito {
+    font-size: 0.9rem;
+    color: #666;
+}
+
+.pie-pagina {
+    margin-top: 1rem;
+    background-color: #222;
+    color: #eee;
+    padding: 1rem 5% 1rem 7%;
+}
+
+.contenido-pie-pagina {
+    display: flex;
+    gap: 7rem;
+    flex-wrap: wrap;
+    max-width: 1200px;
+    margin: 0 auto 3rem auto;
+
+}
+
+.columna-pie-pagina {
+    flex: 1;
+    max-width: 400px;
+}
+
+.columna-pie-pagina h4 {
+    color: var(--color-portada);
+    margin-bottom: 1.5rem;
+    font-size: 1.2rem;
+}
+
+.columna-pie-pagina p {
+    line-height: 1.5;
+    margin: 0 0 0.3rem 0;
+}
+
+.columna-pie-pagina:first-child {
+    flex: 1.5;
+}
+
+.inferior-pie-pagina {
+    text-align: center;
+    padding-top: 0.5rem;
+    border-top: 1px solid #444;
+    font-size: 0.9rem;
+    color: #aaa;
+}
+
+.max-w-\[64rem\] {
+    max-width: 64rem !important;
+}
+
+.w-full {
+    width: 100% !important;
+}
+
+.grid-cols-1 {
+    display: grid;
+    grid-template-columns: repeat(1, minmax(0, 1fr));
+}
+
+@media (min-width: 992px) {
+    .lg\:grid-cols-\[1fr_18rem\] {
+        display: grid;
+        grid-template-columns: 1fr 18rem;
+    }
+}

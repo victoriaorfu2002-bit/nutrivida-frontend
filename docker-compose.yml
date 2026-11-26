@@ -1,0 +1,14 @@
+name: nutrivida-frontend
+
+services:
+  frontend:
+    container_name: nutrivida-frontend
+    image: ${REGISTRO_IMAGENES:-chiguin/nutrivida}:frontend-${ETIQUETA_IMAGENES:-aws}
+    build:
+      context: ../../../frontend
+    restart: unless-stopped
+    environment:
+      IP_BACKEND_PRIVADA: ${IP_BACKEND_PRIVADA:?Defina IP_BACKEND_PRIVADA en el archivo .env}
+      PROXY_CONFIABLE: ${PROXY_CONFIABLE:-172.16.0.0/12}
+    ports:
+      - "${IP_ESCUCHA:-127.0.0.1}:${PUERTO_HTTP:-80}:80"
