@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import App from '../src/App.jsx';
 import { clinicoApi } from '../src/servicios/clinicoApi.js';
 import { guardarSesionDePrueba, renderizarEn } from './ayudas.jsx';
@@ -30,6 +31,25 @@ describe('Navegación de la aplicación con React Router', () => {
     renderizarEn(<App />, '/servicios');
 
     expect(await screen.findByRole('heading', { name: 'Nuestros servicios' })).toBeTruthy();
+  });
+
+  it('muestra el blog y permite expandir un artículo completo', async () => {
+    renderizarEn(<App />, '/blog');
+
+    await userEvent.click(screen.getAllByRole('button', { name: 'Leer artículo completo' })[0]);
+
+    expect(screen.getByRole('heading', { name: 'Blog NutriVida' })).toBeTruthy();
+    expect(screen.getByText(/Una alimentación equilibrada no depende/)).toBeTruthy();
+    expect(screen.getByTitle('A healthy diet, a healthier world — video educativo sobre alimentación saludable')).toBeTruthy();
+  });
+
+  it('muestra la información institucional y el equipo', () => {
+    renderizarEn(<App />, '/nosotros');
+
+    expect(screen.getByRole('heading', { name: 'Nuestra misión' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Nuestra visión' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Nuestro equipo' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ver catálogo de especialistas' }).getAttribute('href')).toBe('/nutricionistas');
   });
 
   it('muestra el formulario de contacto en su ruta', () => {

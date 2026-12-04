@@ -7,6 +7,8 @@ const enlacesPublicos = [
   { ruta: '/', etiqueta: 'Inicio' },
   { ruta: '/servicios', etiqueta: 'Servicios' },
   { ruta: '/nutricionistas', etiqueta: 'Nutricionistas' },
+  { ruta: '/nosotros', etiqueta: 'Conócenos' },
+  { ruta: '/blog', etiqueta: 'Blog' },
   { ruta: '/contacto', etiqueta: 'Contacto' },
 ];
 
