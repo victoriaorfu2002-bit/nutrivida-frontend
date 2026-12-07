@@ -1,11 +1,11 @@
 
 import { useState } from 'react';
-import { useConsulta } from '../../hooks/useConsulta.js';
-import { EnlaceBoton } from '../ui/Boton.jsx';
-import { clinicoApi } from '../../servicios/clinicoApi.js';
-import { EstadoConsulta } from '../ui/EstadoConsulta.jsx';
-import { SERVICIOS_REFERENCIALES } from '../../datos/contenidoInstitucional.js';
-import { formatearPrecio } from '../../utils/formatos.js';
+import { useConsulta } from '../hooks/useConsulta.js';
+import { EnlaceBoton } from '../components/ui/Boton.jsx';
+import { clinicoApi } from '../servicios/clinicoApi.js';
+import { EstadoConsulta } from '../components/ui/EstadoConsulta.jsx';
+import { SERVICIOS_REFERENCIALES } from '../datos/contenidoInstitucional.js';
+import { formatearPrecio } from '../utils/formatos.js';
 
 export default function Servicios() {
   const [busqueda, setBusqueda] = useState('');

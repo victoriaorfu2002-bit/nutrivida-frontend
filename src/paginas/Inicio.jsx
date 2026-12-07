@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
-import { EnlaceBoton } from '../ui/Boton.jsx';
-import { useAutenticacion } from '../../hooks/useAutenticacion.js';
-import Portada from './Portada.jsx';
+import { EnlaceBoton } from '../components/ui/Boton.jsx';
+import { useAutenticacion } from '../hooks/useAutenticacion.js';
+import Portada from '../components/Portada.jsx';
 
 const BENEFICIOS = [
   {

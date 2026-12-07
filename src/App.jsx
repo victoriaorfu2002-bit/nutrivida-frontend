@@ -1,10 +1,10 @@
 import { Route, Routes } from 'react-router-dom';
 import MarcoAplicacion from './components/layout/MarcoAplicacion.jsx';
 import RutaProtegida from './rutas/RutaProtegida.jsx';
-import Inicio from './components/paginas/Inicio.jsx';
-import Servicios from './components/paginas/Servicios.jsx';
-import Nutricionistas from './components/paginas/Nutricionistas.jsx';
-import Contacto from './components/paginas/Contacto.jsx';
+import Inicio from './paginas/Inicio.jsx';
+import Servicios from './paginas/Servicios.jsx';
+import Nutricionistas from './paginas/Nutricionistas.jsx';
+import Contacto from './paginas/Contacto.jsx';
 import Blog from './paginas/Blog.jsx';
 import Nosotros from './paginas/Nosotros.jsx';
 import IniciarSesion from './paginas/IniciarSesion.jsx';

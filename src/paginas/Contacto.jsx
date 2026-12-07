@@ -1,7 +1,7 @@
-import MapaReferencial from './MapaReferencial.jsx';
+import MapaReferencial from '../components/MapaReferencial.jsx';
 import { useState, useRef } from 'react';
-import { clinicoApi } from '../../servicios/clinicoApi.js';
-import { describirError } from '../../servicios/clienteApi.js';
+import { clinicoApi } from '../servicios/clinicoApi.js';
+import { describirError } from '../servicios/clienteApi.js';
 import {
   validarNombre,
   validarCorreo,
@@ -9,7 +9,7 @@ import {
   validarMotivo,
   validarMensaje,
   validarPrivacidad,
-} from '../../utils/validadores.js';
+} from '../utils/validadores.js';
 
 const etiquetasMotivo = {
   consulta_inicial: 'Primera Consulta Nutricional (50 min)',
