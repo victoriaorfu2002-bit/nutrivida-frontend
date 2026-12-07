@@ -17,15 +17,17 @@ export function Campo({ etiqueta, id, error, ayuda, obligatorio = false, childre
 export function CampoTexto({ etiqueta, id, error, ayuda, obligatorio, ...propiedades }) {
   return (
     <Campo etiqueta={etiqueta} id={id} error={error} ayuda={ayuda} obligatorio={obligatorio}>
-      <input id={id} name={id} aria-describedby={`error-${id}`} className={CLASE_CONTROL} {...propiedades} />
+      <input id={id} name={id} aria-describedby={ayuda ? `ayuda-${id} error-${id}` : `error-${id}`}
+        aria-invalid={Boolean(error)} className={CLASE_CONTROL} {...propiedades} />
     </Campo>
   );
 }
 
-export function CampoSeleccion({ etiqueta, id, error, obligatorio, opciones, marcador, ...propiedades }) {
+export function CampoSeleccion({ etiqueta, id, error, ayuda, obligatorio, opciones, marcador, ...propiedades }) {
   return (
     <Campo etiqueta={etiqueta} id={id} error={error} obligatorio={obligatorio}>
-      <select id={id} name={id} aria-describedby={`error-${id}`} className={CLASE_CONTROL} {...propiedades}>
+      <select id={id} name={id} aria-describedby={ayuda ? `ayuda-${id} error-${id}` : `error-${id}`}
+        aria-invalid={Boolean(error)} className={CLASE_CONTROL} {...propiedades}>
         {marcador !== undefined && <option value="">{marcador}</option>}
         {opciones.map((opcion) => (
           <option key={opcion.valor} value={opcion.valor}>{opcion.etiqueta}</option>
@@ -38,7 +40,8 @@ export function CampoSeleccion({ etiqueta, id, error, obligatorio, opciones, mar
 export function CampoAreaTexto({ etiqueta, id, error, ayuda, obligatorio, ...propiedades }) {
   return (
     <Campo etiqueta={etiqueta} id={id} error={error} ayuda={ayuda} obligatorio={obligatorio}>
-      <textarea id={id} name={id} aria-describedby={`error-${id}`} className={CLASE_CONTROL} rows={4} {...propiedades} />
+      <textarea id={id} name={id} aria-describedby={ayuda ? `ayuda-${id} error-${id}` : `error-${id}`}
+        aria-invalid={Boolean(error)} className={CLASE_CONTROL} rows={4} {...propiedades} />
     </Campo>
   );
 }
