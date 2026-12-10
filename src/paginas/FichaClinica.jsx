@@ -121,7 +121,7 @@ function EdicionDatosBase({ pacienteId, ficha, onGuardado, onCancelar }) {
   };
 
   return (
-    <Tarjeta titulo="Corregir datos base de la ficha">
+    <Tarjeta titulo="Editar ficha clínica">
       <p className="mb-3 text-sm text-gray-600">El estado anterior se conserva en el historial de correcciones junto con el motivo del cambio.</p>
       <Mensaje>{resultado}</Mensaje>
       <form onSubmit={guardar}>
@@ -178,7 +178,7 @@ function FichaCompleta({ pacienteId, ficha, puedeEscribir, onCambio }) {
           <div><dt className="font-semibold">Estado</dt><dd>{ficha.estado === 'ABIERTA' ? 'Abierta' : 'Cerrada'}</dd></div>
         </dl>
         {puedeEscribir && ficha.estado === 'ABIERTA' && !editando && (
-          <Boton className="mt-4" variante="contorno" onClick={() => setEditando(true)}>Corregir datos base</Boton>
+          <Boton className="mt-4" variante="contorno" onClick={() => setEditando(true)}>Editar ficha clínica</Boton>
         )}
         {ficha.correcciones.length > 0 && (
           <p className="mt-3 text-xs text-gray-500">Esta ficha tiene {ficha.correcciones.length} corrección(es) registrada(s) en el historial.</p>
