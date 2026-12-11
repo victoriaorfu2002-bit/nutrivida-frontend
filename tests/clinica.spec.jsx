@@ -109,7 +109,8 @@ describe('Ficha clínica', () => {
     clinicoApi.actualizarFicha.mockResolvedValue({});
     renderizarEn(rutaDePaciente(<FichaClinica />), '/pacientes/p1/ficha-clinica');
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Corregir datos base' }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Editar ficha clínica' }));
+    expect(screen.getByRole('heading', { name: 'Editar ficha clínica' })).toBeTruthy();
     const guardar = screen.getByRole('button', { name: 'Guardar corrección' });
     expect(guardar.disabled).toBe(true);
     await userEvent.type(screen.getByLabelText(/Alergias/), ', Mariscos');
@@ -130,7 +131,7 @@ describe('Ficha clínica', () => {
 
     await screen.findByText('Control de peso');
 
-    expect(screen.queryByRole('button', { name: 'Corregir datos base' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Editar ficha clínica' })).toBeNull();
   });
 });
 

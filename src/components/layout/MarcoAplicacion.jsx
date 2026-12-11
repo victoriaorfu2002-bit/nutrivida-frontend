@@ -1,6 +1,6 @@
 import { Outlet } from 'react-router-dom';
-import Encabezado from '../paginas/Encabezado.jsx';
-import PiePagina from '../paginas/PiePagina.jsx';
+import Encabezado from './Encabezado.jsx';
+import PiePagina from './PiePagina.jsx';
 
 export default function MarcoAplicacion() {
   return (

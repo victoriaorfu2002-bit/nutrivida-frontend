@@ -1,9 +1,9 @@
 
-import { useConsulta } from '../../hooks/useConsulta.js';
-import { clinicoApi } from '../../servicios/clinicoApi.js';
-import { EnlaceBoton } from '../ui/Boton.jsx';
-import { EstadoConsulta } from '../ui/EstadoConsulta.jsx';
-import { NUTRICIONISTAS_REFERENCIALES } from '../../datos/contenidoInstitucional.js';
+import { useConsulta } from '../hooks/useConsulta.js';
+import { clinicoApi } from '../servicios/clinicoApi.js';
+import { EnlaceBoton } from '../components/ui/Boton.jsx';
+import { EstadoConsulta } from '../components/ui/EstadoConsulta.jsx';
+import { NUTRICIONISTAS_REFERENCIALES } from '../datos/contenidoInstitucional.js';
 
 const horariosReferenciales = {
   'Carolina Fuentes M.': 'Lunes, Miércoles y Viernes',

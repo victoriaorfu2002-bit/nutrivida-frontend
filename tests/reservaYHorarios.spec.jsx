@@ -17,6 +17,7 @@ vi.mock('../src/servicios/agendaApi.js', () => ({
   agendaApi: {
     consultarDisponibilidad: vi.fn(), solicitarCita: vi.fn(), listarCitas: vi.fn(), registrarInasistencia: vi.fn(),
     cancelarCita: vi.fn(), pagarCita: vi.fn(), reprogramarCita: vi.fn(),
+    obtenerRecordatorios: vi.fn().mockResolvedValue([]), listarPagosDeCita: vi.fn(),
   },
 }));
 vi.mock('../src/servicios/clinicoApi.js', () => ({

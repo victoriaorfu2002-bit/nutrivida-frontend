@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import Nutricionistas from '../src/components/paginas/Nutricionistas.jsx';
-import Servicios from '../src/components/paginas/Servicios.jsx';
-import Inicio from '../src/components/paginas/Inicio.jsx';
+import Nutricionistas from '../src/paginas/Nutricionistas.jsx';
+import Servicios from '../src/paginas/Servicios.jsx';
+import Inicio from '../src/paginas/Inicio.jsx';
 import { ErrorApi } from '../src/servicios/clienteApi.js';
 import { clinicoApi } from '../src/servicios/clinicoApi.js';
 import { guardarSesionDePrueba, renderizarEn } from './ayudas.jsx';

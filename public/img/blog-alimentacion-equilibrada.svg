@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360" role="img" aria-labelledby="title">
+  <title id="title">Plato con alimentos variados</title>
+  <rect width="640" height="360" fill="#e8f5e9"/>
+  <circle cx="320" cy="180" r="132" fill="#fff" stroke="#81c784" stroke-width="12"/>
+  <path d="M320 58a122 122 0 0 1 122 122H320Z" fill="#f4c95d"/>
+  <path d="M442 180a122 122 0 0 1-122 122V180Z" fill="#ed8a61"/>
+  <path d="M320 302a122 122 0 0 1-122-122h122Z" fill="#7dbd77"/>
+  <path d="M198 180A122 122 0 0 1 320 58v122Z" fill="#b9dbe5"/>
+  <circle cx="277" cy="128" r="16" fill="#fff"/><circle cx="350" cy="115" r="14" fill="#fff"/>
+  <circle cx="380" cy="235" r="18" fill="#fff"/><circle cx="255" cy="235" r="15" fill="#fff"/>
+</svg>

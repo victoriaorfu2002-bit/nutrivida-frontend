@@ -87,7 +87,7 @@ export default function Registro() {
             value={valores.confirmacion} onChange={manejarCambio} error={errores.confirmacion} />
           <CampoTexto etiqueta="RUT" id="rut" placeholder="12345678-5" ayuda="Opcional."
             value={valores.rut} onChange={manejarCambio} error={errores.rut} />
-          <CampoTexto etiqueta="Teléfono" id="telefono" type="tel" placeholder="9 1234 5678" ayuda="Opcional."
+          <CampoTexto etiqueta="Teléfono" id="telefono" type="tel" autoComplete="tel" placeholder="9 1234 5678" ayuda="Opcional."
             value={valores.telefono} onChange={manejarCambio} error={errores.telefono} />
           <CampoTexto etiqueta="Fecha de nacimiento" id="fechaNacimiento" type="date" ayuda="Opcional."
             value={valores.fechaNacimiento} onChange={manejarCambio} />

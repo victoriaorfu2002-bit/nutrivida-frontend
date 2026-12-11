@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import SelectorHorario from '../components/citas/SelectorHorario.jsx';
+import BannerRecordatorios from '../components/citas/BannerRecordatorios.jsx';
+import PanelPagoSimulado from '../components/citas/PanelPagoSimulado.jsx';
 import Contenedor from '../components/layout/Contenedor.jsx';
 import { Boton, EnlaceBoton } from '../components/ui/Boton.jsx';
 import { EstadoConsulta, Mensaje } from '../components/ui/EstadoConsulta.jsx';
@@ -45,17 +47,13 @@ function TarjetaCita({ cita, onAccion, onReprogramar }) {
       </div>
       {activa && (
         <div className="mt-3 flex flex-wrap gap-2">
-          {!cita.pagada && (
-            <Boton variante="contorno" onClick={() => onAccion(() => agendaApi.pagarCita(cita.id, 'TARJETA_SIMULADA'), 'Pago simulado registrado')}>
-              Pagar (simulado)
-            </Boton>
-          )}
           <Boton variante="contorno" onClick={() => setReprogramando(!reprogramando)}>Reprogramar</Boton>
           <Boton variante="peligro" onClick={() => onAccion(() => agendaApi.cancelarCita(cita.id, 'Cancelada por el paciente'), 'Cita cancelada')}>
             Cancelar cita
           </Boton>
         </div>
       )}
+      <PanelPagoSimulado cita={cita} puedePagar={activa && !cita.pagada} />
       {reprogramando && (
         <PanelReprogramacion cita={cita} onCancelar={() => setReprogramando(false)}
           onConfirmar={(inicio) => {
@@ -90,6 +88,7 @@ export default function MisCitas() {
     <Contenedor titulo="Mis citas" descripcion="Revisa, paga, reprograma o cancela tus atenciones."
       acciones={<EnlaceBoton to="/mis-citas/nueva">Solicitar nueva cita</EnlaceBoton>}>
       <Mensaje tipo={resultado.tipo}>{resultado.texto}</Mensaje>
+      <BannerRecordatorios rol="PACIENTE" />
       <EstadoConsulta cargando={cargando} error={error} onReintentar={recargar}
         vacio={datos?.contenido.length === 0} mensajeVacio="Aún no tienes citas. ¡Solicita la primera!">
         <ul className="space-y-3">

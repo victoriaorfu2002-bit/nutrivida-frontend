@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import BannerRecordatorios from '../components/citas/BannerRecordatorios.jsx';
 import { Link } from 'react-router-dom';
 import Contenedor from '../components/layout/Contenedor.jsx';
 import { Boton } from '../components/ui/Boton.jsx';
@@ -247,6 +248,7 @@ export default function Agenda() {
 
   return (
     <Contenedor titulo="Mi agenda" descripcion="Gestiona tus citas, tu jornada y tus ausencias.">
+      <BannerRecordatorios rol="NUTRICIONISTA" />
       <div role="tablist" className="mb-5 flex gap-2">
         {[['citas', 'Citas'], ['horarios', 'Horarios y bloqueos']].map(([clave, etiqueta]) => (
           <button key={clave} type="button" role="tab" aria-selected={pestana === clave} onClick={() => setPestana(clave)}

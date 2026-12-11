@@ -1,7 +1,7 @@
 import { beforeEach, vi } from 'vitest';
 import { render, screen, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import Contacto from '../src/components/paginas/Contacto.jsx';
+import Contacto from '../src/paginas/Contacto.jsx';
 import { clinicoApi } from '../src/servicios/clinicoApi.js';
 import { ErrorApi } from '../src/servicios/clienteApi.js';
 

@@ -14,7 +14,8 @@ vi.mock('../src/servicios/agendaApi.js', () => ({
   agendaApi: {
     listarCitas: vi.fn(), cancelarCita: vi.fn(), pagarCita: vi.fn(), reprogramarCita: vi.fn(), confirmarCita: vi.fn(),
     rechazarCita: vi.fn(), registrarAtencionRealizada: vi.fn(), registrarInasistencia: vi.fn(),
-    consultarDisponibilidad: vi.fn(), solicitarCita: vi.fn(),
+    consultarDisponibilidad: vi.fn(), solicitarCita: vi.fn(), obtenerRecordatorios: vi.fn(),
+    listarPagosDeCita: vi.fn(),
   },
 }));
 vi.mock('../src/servicios/clinicoApi.js', () => ({
@@ -32,6 +33,7 @@ describe('Mis citas del paciente', () => {
     sessionStorage.clear();
     vi.clearAllMocks();
     guardarSesionDePrueba('PACIENTE');
+    agendaApi.obtenerRecordatorios.mockResolvedValue([]);
   });
 
   it('lista las citas con su estado y precio', async () => {
@@ -62,15 +64,51 @@ describe('Mis citas del paciente', () => {
     expect(agendaApi.listarCitas).toHaveBeenCalledTimes(2);
   });
 
-  it('realiza un pago simulado', async () => {
+  it('permite reintentar un pago rechazado y muestra el comprobante al aprobarse', async () => {
     agendaApi.listarCitas.mockResolvedValue({ contenido: [CITA], totalPaginas: 1 });
-    agendaApi.pagarCita.mockResolvedValue({});
+    agendaApi.listarPagosDeCita.mockResolvedValue([]);
+    agendaApi.pagarCita
+      .mockResolvedValueOnce({ id: 'pay1', estado: 'RECHAZADO_SIMULADO', monto: 25000 })
+      .mockResolvedValueOnce({
+        id: 'pay2', estado: 'APROBADO_SIMULADO', monto: 25000,
+        comprobante: { numero: 'NV-20261204-ABC123', emitidoEn: '2026-12-04T10:00:00Z', glosa: 'PAGO FICTICIO' },
+      });
     renderizarEn(<MisCitas />);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Pagar (simulado)' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Simular pago rechazado' }));
 
-    expect(agendaApi.pagarCita).toHaveBeenCalledWith('c1', 'TARJETA_SIMULADA');
-    expect(await screen.findByText('Pago simulado registrado')).toBeTruthy();
+    expect(await screen.findByText(/El pago simulado fue rechazado/)).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Reintentar pago' }));
+
+    expect(agendaApi.pagarCita).toHaveBeenNthCalledWith(1, 'c1', 'TARJETA_SIMULADA', true);
+    expect(agendaApi.pagarCita).toHaveBeenNthCalledWith(2, 'c1', 'TARJETA_SIMULADA', false);
+    expect(await screen.findByText('NV-20261204-ABC123')).toBeTruthy();
+    expect(screen.getByText('Comprobante de Pago Simulado')).toBeTruthy();
+    expect(agendaApi.solicitarCita).not.toHaveBeenCalled();
+  });
+
+  it('muestra el banner con las citas del paciente dentro de 48 horas', async () => {
+    agendaApi.listarCitas.mockResolvedValue({ contenido: [], totalPaginas: 0 });
+    agendaApi.obtenerRecordatorios.mockResolvedValue([CITA]);
+    renderizarEn(<MisCitas />);
+
+    expect(await screen.findByRole('heading', { name: 'Recordatorio: tienes próximas atenciones' })).toBeTruthy();
+    expect(screen.getByText(/Control nutricional · Ana Ficticia/)).toBeTruthy();
+  });
+
+  it('recupera y presenta comprobantes anteriores desde el historial de la cita', async () => {
+    agendaApi.listarCitas.mockResolvedValue({ contenido: [{ ...CITA, pagada: true }], totalPaginas: 1 });
+    agendaApi.listarPagosDeCita.mockResolvedValue([{
+      id: 'pay-antiguo', estado: 'APROBADO_SIMULADO', monto: 25000,
+      comprobante: { numero: 'NV-ANTERIOR', emitidoEn: '2026-11-01T10:00:00Z', glosa: 'PAGO FICTICIO' },
+    }]);
+    renderizarEn(<MisCitas />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver pagos y comprobantes' }));
+
+    expect(await screen.findByText('NV-ANTERIOR')).toBeTruthy();
+    expect(agendaApi.listarPagosDeCita).toHaveBeenCalledWith('c1');
   });
 
   it('muestra el error del backend cuando una acción es rechazada', async () => {
@@ -160,6 +198,7 @@ describe('Agenda del nutricionista', () => {
     sessionStorage.clear();
     vi.clearAllMocks();
     guardarSesionDePrueba('NUTRICIONISTA');
+    agendaApi.obtenerRecordatorios.mockResolvedValue([]);
   });
 
   it('confirma una cita solicitada', async () => {
@@ -171,6 +210,14 @@ describe('Agenda del nutricionista', () => {
 
     expect(agendaApi.confirmarCita).toHaveBeenCalledWith('c1');
     expect(await screen.findByText('Cita confirmada')).toBeTruthy();
+  });
+
+  it('muestra los recordatorios próximos con el nombre del paciente', async () => {
+    agendaApi.listarCitas.mockResolvedValue({ contenido: [], totalPaginas: 0 });
+    agendaApi.obtenerRecordatorios.mockResolvedValue([CITA]);
+    renderizarEn(<Agenda />);
+
+    expect(await screen.findByText(/Control nutricional · Pedro Ficticio/)).toBeTruthy();
   });
 
   it('exige un motivo para rechazar una cita', async () => {
