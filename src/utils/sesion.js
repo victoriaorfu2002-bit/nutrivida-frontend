@@ -1,4 +1,5 @@
 export const MENSAJE_SESION_EXPIRADA = 'Su sesión expiró o ya no es válida. Inicie sesión nuevamente.';
+export const MENSAJE_CONTRASENA_ACTUALIZADA = 'Contraseña actualizada. Por seguridad, inicie sesión nuevamente.';
 export const MENSAJE_SIN_PERMISOS = 'No tiene permisos para realizar esta acción.';
 
 export function obtenerExpiracionMs(token) {

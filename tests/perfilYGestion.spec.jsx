@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Administracion from '../src/paginas/Administracion.jsx';
 import Agenda from '../src/paginas/Agenda.jsx';
@@ -89,7 +89,7 @@ describe('Perfil', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Actualizar contraseña' }));
 
     expect(autenticacionApi.cambiarContrasena).toHaveBeenCalledWith('Antigua123', 'Nueva1234');
-    expect(await screen.findByText('Contraseña actualizada')).toBeTruthy();
+    await waitFor(() => expect(sessionStorage.getItem('nutrivida.sesion')).toBeNull());
     expect(clinicoApi.consultarMiPerfilPaciente).not.toHaveBeenCalled();
   });
 

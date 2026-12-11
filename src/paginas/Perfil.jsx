@@ -10,6 +10,7 @@ import { autenticacionApi } from '../servicios/autenticacionApi.js';
 import { clinicoApi } from '../servicios/clinicoApi.js';
 import { describirError } from '../servicios/clienteApi.js';
 import { ETIQUETAS_ROL } from '../utils/formatos.js';
+import { MENSAJE_CONTRASENA_ACTUALIZADA } from '../utils/sesion.js';
 import { validarConfirmacionContrasena, validarContrasena, validarNombre, validarRut, validarTelefono } from '../utils/validadores.js';
 
 const OPCIONES_SEXO = [
@@ -76,6 +77,7 @@ function FormularioPerfilPaciente({ perfil }) {
 }
 
 function FormularioContrasena() {
+  const { terminarSesionPorSeguridad } = useAutenticacion();
   const [valores, setValores] = useState({ actual: '', nueva: '', confirmacion: '' });
   const [errores, setErrores] = useState({});
   const [resultado, setResultado] = useState({ tipo: 'exito', texto: '' });
@@ -97,6 +99,7 @@ function FormularioContrasena() {
       await autenticacionApi.cambiarContrasena(valores.actual, valores.nueva);
       setValores({ actual: '', nueva: '', confirmacion: '' });
       setResultado({ tipo: 'exito', texto: 'Contraseña actualizada' });
+      terminarSesionPorSeguridad(MENSAJE_CONTRASENA_ACTUALIZADA);
     } catch (error) {
       setResultado({ tipo: 'error', texto: describirError(error) });
     }
@@ -190,6 +193,10 @@ function DatosNutricionista() {
 
 export default function Perfil() {
   const { usuario } = useAutenticacion();
+
+  if (!usuario) {
+    return null;
+  }
 
   return (
     <Contenedor titulo="Mi perfil" descripcion={`${usuario.nombreCompleto} · ${ETIQUETAS_ROL[usuario.rol]} · ${usuario.correo}`}>
