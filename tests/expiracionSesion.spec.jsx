@@ -154,7 +154,8 @@ describe('Expiración y cierre controlado de la sesión', () => {
     expect(screen.getByRole('heading', { name: 'Iniciar sesión' })).toBeTruthy();
     expect(screen.getByText(MENSAJE_SESION_EXPIRADA)).toBeTruthy();
     expect(sessionStorage.getItem('nutrivida.sesion')).toBeNull();
-    expect(fetch).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(fetch.mock.calls[0][0]).toContain('/api/v1/autenticacion/renovar');
   });
 
   it('expiración mientras el usuario usa la aplicación: cierra la sesión en el instante del vencimiento', async () => {
@@ -215,7 +216,7 @@ describe('Expiración y cierre controlado de la sesión', () => {
     await saltarEnElTiempo(120_000);
     await pulsar('Consultar');
 
-    expect(fetch).not.toHaveBeenCalled();
+    expect(fetch.mock.calls.map(([url]) => url).every((url) => url.includes('/renovar'))).toBe(true);
     expect(screen.getByText('Sin sesión')).toBeTruthy();
     expect(screen.getByText(`Aviso: ${MENSAJE_SESION_EXPIRADA}`)).toBeTruthy();
     expect(sessionStorage.getItem('nutrivida.sesion')).toBeNull();
@@ -292,7 +293,9 @@ describe('Expiración y cierre controlado de la sesión', () => {
     expect(screen.getByText(`Aviso: ${MENSAJE_SESION_EXPIRADA}`)).toBeTruthy();
 
     const nuevo = crearJwt(3600, 'b');
-    fetch.mockResolvedValue(respuesta(200, { token: nuevo, tipo: 'Bearer', usuario: USUARIO }));
+    fetch.mockImplementation((url) => Promise.resolve(url.includes('/renovar')
+      ? respuesta(401, { codigo: 'CREDENCIALES_INVALIDAS', mensaje: 'La sesión ya no es válida' })
+      : respuesta(200, { token: nuevo, tipo: 'Bearer', usuario: USUARIO })));
     await pulsar('Entrar');
 
     expect(screen.getByText('Sesión de Ana Prueba Demo')).toBeTruthy();

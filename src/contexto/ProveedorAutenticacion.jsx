@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { ContextoSesion } from './ContextoSesion.js';
 import { autenticacionApi } from '../servicios/autenticacionApi.js';
-import { configurarSesionApi } from '../servicios/clienteApi.js';
+import { configurarSesionApi, renovarSesionApi } from '../servicios/clienteApi.js';
 import { MENSAJE_SESION_EXPIRADA, obtenerExpiracionMs, tokenExpirado } from '../utils/sesion.js';
 
 const CLAVE_SESION = 'nutrivida.sesion';
@@ -31,25 +31,20 @@ function guardarSesion(sesion) {
 function restaurarSesion() {
   const guardada = leerSesionGuardada();
   if (!guardada?.token) {
-    return { sesion: null, aviso: null };
+    return { sesion: null, aviso: null, renovar: false };
   }
   if (tokenExpirado(guardada.token)) {
-    return { sesion: null, aviso: MENSAJE_SESION_EXPIRADA };
+    return { sesion: null, aviso: null, renovar: true };
   }
-  return { sesion: guardada, aviso: null };
+  return { sesion: guardada, aviso: null, renovar: false };
 }
 
 export function ProveedorAutenticacion({ children }) {
   const [inicial] = useState(restaurarSesion);
   const [sesion, setSesion] = useState(inicial.sesion);
   const [avisoSesion, setAvisoSesion] = useState(inicial.aviso);
+  const [restaurando, setRestaurando] = useState(inicial.renovar);
   const tokenActual = useRef(inicial.sesion?.token ?? null);
-
-  useEffect(() => {
-    if (inicial.aviso) {
-      guardarSesion(null);
-    }
-  }, [inicial]);
 
   const establecerSesion = useCallback((nuevaSesion) => {
     tokenActual.current = nuevaSesion?.token ?? null;
@@ -68,12 +63,31 @@ export function ProveedorAutenticacion({ children }) {
     establecerSesion(null);
   }, [establecerSesion]);
 
+  const terminarSesionPorSeguridad = useCallback((mensaje) => {
+    establecerSesion(null);
+    setAvisoSesion(mensaje);
+  }, [establecerSesion]);
+
   useLayoutEffect(() => {
     configurarSesionApi({
       obtenerToken: () => tokenActual.current,
       alInvalidarSesion: invalidarSesion,
+      alRenovarSesion: (datos) => establecerSesion({ token: datos.token, usuario: datos.usuario }),
     });
-  }, [invalidarSesion]);
+  }, [invalidarSesion, establecerSesion]);
+
+  useEffect(() => {
+    if (!inicial.renovar) {
+      return;
+    }
+    renovarSesionApi().then((datos) => {
+      if (!datos) {
+        guardarSesion(null);
+        setAvisoSesion(MENSAJE_SESION_EXPIRADA);
+      }
+      setRestaurando(false);
+    });
+  }, [inicial]);
 
   const token = sesion?.token ?? null;
 
@@ -89,7 +103,11 @@ export function ProveedorAutenticacion({ children }) {
         return;
       }
       if (tokenExpirado(token)) {
-        invalidarSesion(token);
+        renovarSesionApi().then((datos) => {
+          if (!datos) {
+            invalidarSesion(token);
+          }
+        });
         return;
       }
       programar();
@@ -147,7 +165,8 @@ export function ProveedorAutenticacion({ children }) {
     iniciarSesion,
     registrarPaciente,
     cerrarSesion,
-  }), [sesion, avisoSesion, descartarAviso, iniciarSesion, registrarPaciente, cerrarSesion]);
+    terminarSesionPorSeguridad,
+  }), [sesion, avisoSesion, descartarAviso, iniciarSesion, registrarPaciente, cerrarSesion, terminarSesionPorSeguridad]);
 
-  return <ContextoSesion.Provider value={valor}>{children}</ContextoSesion.Provider>;
+  return <ContextoSesion.Provider value={valor}>{restaurando ? null : children}</ContextoSesion.Provider>;
 }
