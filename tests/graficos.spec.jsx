@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { GraficoBarras } from '../src/components/ui/GraficoBarras.jsx';
 import { GraficoLineas } from '../src/components/ui/GraficoLineas.jsx';
 import { convertirFechaAInstante, formatearPrecio } from '../src/utils/formatos.js';
@@ -51,5 +51,48 @@ describe('Gráficos y utilidades de presentación', () => {
         { alimento: 'Avena', cantidad: 40, unidad: 'g' }, { alimento: 'Leche', cantidad: 200, unidad: 'ml' }] },
       { nombre: 'Colación', horario: null, alimentos: [] },
     ]);
+  });
+});
+
+describe('Gráfico de evolución con fechas', () => {
+  const PUNTOS = [
+    { fecha: '2025-12-10T15:00:00Z', valor: 80 },
+    { fecha: '2026-01-07T15:00:00Z', valor: 79 },
+    { fecha: '2026-01-21T15:00:00Z', valor: 79.1 },
+    { fecha: '2026-03-04T15:00:00Z', valor: 80.2 },
+  ];
+
+  it('rotula los meses en español sin repetirlos y muestra el año al cambiar', () => {
+    const { container } = render(<GraficoLineas titulo="Peso" unidad=" kg" puntos={PUNTOS} />);
+    const meses = [...container.querySelectorAll('.grafico-mes')].map((marca) => marca.textContent);
+
+    expect(meses).toEqual(['dic2025', 'ene2026', 'mar']);
+    expect(container.querySelectorAll('.grafico-punto')).toHaveLength(4);
+  });
+
+  it('permite consultar cada medición y distingue la tendencia', () => {
+    render(<GraficoLineas titulo="Peso" unidad=" kg" puntos={PUNTOS} />);
+    const grafico = screen.getByRole('group', { name: /Peso/ });
+
+    expect(screen.getByText('4 de marzo de 2026')).toBeTruthy();
+    expect(screen.getByText(/Aumento de 1\.1 kg/)).toBeTruthy();
+
+    fireEvent.keyDown(grafico, { key: 'ArrowLeft' });
+    expect(screen.getByText('21 de enero de 2026')).toBeTruthy();
+    expect(screen.getByText(/· Estable/)).toBeTruthy();
+
+    fireEvent.keyDown(grafico, { key: 'ArrowLeft' });
+    expect(screen.getByText(/Disminución de 1 kg/)).toBeTruthy();
+  });
+
+  it('reduce las etiquetas cuando hay muchos registros y conserva todos los puntos', () => {
+    const muchos = Array.from({ length: 120 }, (_, indice) => ({
+      fecha: new Date(Date.UTC(2026, 0, 1 + indice * 3, 15)).toISOString(), valor: 70 + (indice % 5),
+    }));
+    const { container } = render(<GraficoLineas titulo="Citas" puntos={muchos} mostrarTendencia={false} />);
+
+    expect(container.querySelectorAll('.grafico-punto')).toHaveLength(120);
+    expect(container.querySelectorAll('.grafico-mes').length).toBeLessThanOrEqual(10);
+    expect(screen.queryByText('Estable')).toBeNull();
   });
 });

@@ -64,8 +64,8 @@ export default function Reportes() {
                   datos={datos.servicios.map((fila) => ({ etiqueta: fila.nombreServicio, valor: fila.solicitudes }))} />
               </Tarjeta>
               <Tarjeta titulo="Actividad de la agenda por día">
-                <GraficoLineas titulo="Citas por día"
-                  puntos={datos.actividad.map((fila) => ({ etiqueta: fila.fecha.slice(5), valor: fila.citas }))} />
+                <GraficoLineas titulo="Citas por día" mostrarTendencia={false}
+                  puntos={datos.actividad.map((fila) => ({ fecha: fila.fecha, valor: fila.citas }))} />
               </Tarjeta>
               <Tarjeta titulo="Eventos del historial de citas">
                 <GraficoBarras titulo="Eventos del historial"

@@ -10,6 +10,23 @@ export function formatearFechaHora(valor) {
   }).format(new Date(valor));
 }
 
+const MESES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+
+function interpretarFecha(valor) {
+  return typeof valor === 'string' && valor.length === 10 ? new Date(`${valor}T12:00:00`) : new Date(valor);
+}
+
+export function obtenerMesYAnio(valor) {
+  const partes = new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'numeric', timeZone: ZONA_HORARIA })
+    .formatToParts(interpretarFecha(valor));
+  const parte = (tipo) => Number(partes.find((elemento) => elemento.type === tipo).value);
+  return { mes: MESES[parte('month') - 1], anio: parte('year') };
+}
+
+export function formatearFechaLarga(valor) {
+  return new Intl.DateTimeFormat('es-CL', { dateStyle: 'long', timeZone: ZONA_HORARIA }).format(interpretarFecha(valor));
+}
+
 export function formatearFecha(valor) {
   if (!valor) {
     return '';
