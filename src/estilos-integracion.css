@@ -719,9 +719,17 @@ main .rejilla-catalogo .tarjeta-nutricionista { max-width: none; margin: 0; }
 }
 
 main #servicios, main #nutricionistas, #servicios, #nutricionistas { max-width: 96rem; margin-inline: auto; }
-footer .inferior-pie-pagina p { color: #adb5bd !important; }
+footer.pie-pagina h4 { color: #8addb6 !important; }
+footer.pie-pagina p, footer.pie-pagina a { color: #d5ddd9 !important; }
+footer.pie-pagina a:hover, footer.pie-pagina a:focus-visible { color: #fff !important; }
 .accesos-ficha { display: flex; flex-wrap: wrap; gap: .5rem; }
 .accesos-ficha .boton { min-height: 44px; }
 .datos-version { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: .5rem 1rem; margin-bottom: 1rem; }
 .datos-version dt { font-size: .8rem; color: #4b5d57; }
 .datos-version dd { margin: 0; font-weight: 600; }
+@media (min-width: 768px) {
+  footer.pie-pagina .row { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; column-gap: clamp(0rem, 1.5vw, 1.25rem); }
+  footer.pie-pagina .columna-pie-pagina { width: auto; max-width: none; }
+  footer.pie-pagina .columna-pie-pagina:nth-child(2) { max-width: 17rem; }
+  footer.pie-pagina .columna-pie-pagina:first-child h4 { white-space: nowrap; }
+}
