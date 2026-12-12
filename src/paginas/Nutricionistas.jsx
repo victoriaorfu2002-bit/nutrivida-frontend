@@ -1,7 +1,13 @@
 
+import { useState } from 'react';
+import FotografiaProfesional from '../components/nutricionistas/FotografiaProfesional.jsx';
+import PerfilProfesional, { ContenidoPerfil } from '../components/nutricionistas/PerfilProfesional.jsx';
+import { useAncho } from '../hooks/useAncho.js';
+import { calcularDistribucion } from '../utils/distribucion.js';
+import { Boton } from '../components/ui/Boton.jsx';
 import { useConsulta } from '../hooks/useConsulta.js';
 import { clinicoApi } from '../servicios/clinicoApi.js';
-import { EnlaceBoton } from '../components/ui/Boton.jsx';
+import BotonReservar from '../components/citas/BotonReservar.jsx';
 import { EstadoConsulta } from '../components/ui/EstadoConsulta.jsx';
 import { NUTRICIONISTAS_REFERENCIALES } from '../datos/contenidoInstitucional.js';
 
@@ -12,47 +18,28 @@ const horariosReferenciales = {
   'Felipe Araya R.': 'Martes a Viernes',
 };
 
-function Fotografia({ profesional }) {
-  if (!profesional.fotoUrl) {
-    return (
-      <span
-        aria-hidden="true"
-        className="rounded-circle bg-success text-white d-flex align-items-center justify-content-center shadow-sm my-3 fs-1 fw-bold"
-        style={{ width: '130px', height: '130px' }}
-      >
-        {profesional.nombreCompleto?.charAt(0) ?? '?'}
-      </span>
-    );
-  }
-
-  const imagen = /^https?:\/\//.test(profesional.fotoUrl)
-    ? profesional.fotoUrl
-    : `/${profesional.fotoUrl.replace(/^\/+/, '')}`;
-
-  return (
-    <img
-      src={imagen}
-      alt={`Nutricionista ${profesional.nombreCompleto}`}
-      className="rounded-circle shadow-sm my-3"
-      style={{ width: '130px', height: '130px', objectFit: 'cover' }}
-    />
-  );
-}
-
 export default function Nutricionistas() {
+  const [perfilAbierto, setPerfilAbierto] = useState(null);
   const { datos, cargando, error, recargar } = useConsulta(
     () => clinicoApi.listarNutricionistas({ tamano: 50 })
   );
 
   const sinConexion = error?.codigo === 'SIN_CONEXION';
+  const [medirContenedor, ancho] = useAncho();
 
   const profesionales = datos?.contenido ??
     (sinConexion ? NUTRICIONISTAS_REFERENCIALES : []);
 
+  const { columnas, amplia } = calcularDistribucion(profesionales.length, ancho);
+  const catalogo = useConsulta(
+    () => (amplia && !sinConexion ? clinicoApi.listarServicios({ tamano: 50 }) : Promise.resolve(null)),
+    { amplia, sinConexion },
+  );
+
   return (
     <section
       id="nutricionistas"
-      className="mx-auto w-full max-w-[64rem] px-4 py-6 sm:px-6 sm:py-8"
+      className="mx-auto w-full px-4 py-6 sm:px-6 sm:py-8"
     >
       <h2 className="text-center mb-5 fw-bold">
         Nuestros nutricionistas
@@ -71,23 +58,28 @@ export default function Nutricionistas() {
         vacio={profesionales.length === 0}
         mensajeVacio="Aún no hay nutricionistas disponibles."
       >
-        <ul className="contenedor-nutricionistas list-unstyled">
+        <div ref={medirContenedor}>
+          <ul className={`rejilla-catalogo list-unstyled ${profesionales.length === 1 ? 'rejilla-unica' : ''}`} style={{ '--columnas': columnas }}>
           {profesionales.map((profesional) => (
-            <li key={profesional.id}>
-              <article className="card tarjeta-nutricionista w-100 shadow-sm border-0 rounded-4 text-center p-3 d-flex flex-column align-items-center">
-                <Fotografia profesional={profesional} />
-
-                <div className="card-body p-2 d-flex flex-column justify-content-between">
+            <li key={profesional.id} className="d-flex">
+              <article className={`card tarjeta-nutricionista w-100 shadow-sm border-0 rounded-4 text-center p-3 d-flex flex-column align-items-center ${amplia ? 'ficha-amplia' : ''}`}>
+                <div className="cabecera-profesional">
+                  <FotografiaProfesional profesional={profesional} tamano={amplia ? 160 : 130} />
                   <div>
                     <h3 className="h5 fw-bold mb-2">
                       {profesional.nombreCompleto}
                     </h3>
+                    {profesional.titulo && (
+                      <p className="text-secondary small mb-1">{profesional.titulo}</p>
+                    )}
                     <p className="text-success small fw-semibold mb-2">
                       {profesional.especialidades?.join(', ') ??
                         'Especialidad no informada'}
                     </p>
                   </div>
+                </div>
 
+                <div className="card-body p-2 d-flex flex-column w-100">
                   {sinConexion &&
                     horariosReferenciales[profesional.nombreCompleto] && (
                       <p className="text-muted small mt-2">
@@ -95,21 +87,39 @@ export default function Nutricionistas() {
                       </p>
                     )}
 
-                  {!sinConexion && (
-                    <EnlaceBoton
-                      variante="contorno"
-                      to={`/mis-citas/nueva?nutricionistaId=${profesional.id}`}
-                      className="mt-3 w-100"
-                    >
-                      Reservar
-                    </EnlaceBoton>
+                  {amplia && !sinConexion && (
+                    <div className="secciones-ficha">
+                      <ContenidoPerfil profesional={profesional} catalogo={catalogo} Encabezado="h4" />
+                    </div>
                   )}
+
+                  {!amplia && profesional.experiencia && (
+                    <p className="small text-secondary resumen-experiencia">{profesional.experiencia}</p>
+                  )}
+
+                  <div className="acciones-ficha mt-auto">
+                    {!sinConexion && !amplia && (
+                      <Boton variante="suave" onClick={() => setPerfilAbierto(profesional)}
+                        aria-label={`Ver perfil de ${profesional.nombreCompleto}`}>
+                        Ver perfil
+                      </Boton>
+                    )}
+
+                    {!sinConexion && (
+                      <BotonReservar destino={`/mis-citas/nueva?nutricionistaId=${profesional.id}`} />
+                    )}
+                  </div>
                 </div>
               </article>
             </li>
           ))}
-        </ul>
+          </ul>
+        </div>
       </EstadoConsulta>
+
+      {perfilAbierto && (
+        <PerfilProfesional profesional={perfilAbierto} onCerrar={() => setPerfilAbierto(null)} />
+      )}
     </section>
   );
 }

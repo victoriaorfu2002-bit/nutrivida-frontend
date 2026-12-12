@@ -6,7 +6,7 @@ export default function RutaProtegida({ roles }) {
   const ubicacion = useLocation();
 
   if (!autenticado) {
-    return <Navigate to="/iniciar-sesion" replace state={{ desde: ubicacion.pathname }} />;
+    return <Navigate to="/iniciar-sesion" replace state={{ desde: `${ubicacion.pathname}${ubicacion.search}` }} />;
   }
   if (roles && !roles.includes(usuario.rol)) {
     return <Navigate to="/sin-permiso" replace />;

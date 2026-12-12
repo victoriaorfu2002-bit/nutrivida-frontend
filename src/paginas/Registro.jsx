@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Boton } from '../components/ui/Boton.jsx';
 import { CampoTexto } from '../components/ui/Campo.jsx';
 import { Mensaje } from '../components/ui/EstadoConsulta.jsx';
 import { useAutenticacion } from '../hooks/useAutenticacion.js';
 import { describirError } from '../servicios/clienteApi.js';
+import { resolverDestino } from '../utils/destinos.js';
 import {
   validarConfirmacionContrasena,
   validarContrasena,
@@ -30,15 +31,16 @@ function validarFormulario(valores) {
 }
 
 export default function Registro() {
-  const { registrarPaciente, autenticado } = useAutenticacion();
+  const { registrarPaciente, autenticado, usuario } = useAutenticacion();
   const navegar = useNavigate();
+  const ubicacion = useLocation();
   const [valores, setValores] = useState(ESTADO_INICIAL);
   const [errores, setErrores] = useState({});
   const [errorGeneral, setErrorGeneral] = useState('');
   const [enviando, setEnviando] = useState(false);
 
   if (autenticado) {
-    return <Navigate to="/mis-citas" replace />;
+    return <Navigate to={resolverDestino(ubicacion.state?.desde, usuario.rol)} replace />;
   }
 
   const manejarCambio = (evento) => setValores({ ...valores, [evento.target.name]: evento.target.value });
@@ -61,7 +63,7 @@ export default function Registro() {
         telefono: valores.telefono.replace(/\D/g, '') || null,
         fechaNacimiento: valores.fechaNacimiento || null,
       });
-      navegar('/mis-citas', { replace: true });
+      navegar(resolverDestino(ubicacion.state?.desde, 'PACIENTE'), { replace: true });
     } catch (error) {
       setErrorGeneral(describirError(error));
     } finally {
@@ -73,7 +75,6 @@ export default function Registro() {
     <div className="mx-auto w-full max-w-lg px-4 py-10">
       <div className="rounded-2xl bg-white p-6 shadow-sm">
         <h1 className="mb-1 text-2xl font-bold text-exito">Crear cuenta de paciente</h1>
-        <p className="mb-4 text-sm text-gray-600">Usa datos ficticios en el entorno de demostración.</p>
         <Mensaje>{errorGeneral}</Mensaje>
         <form onSubmit={manejarEnvio} noValidate>
           <CampoTexto etiqueta="Nombre completo" id="nombreCompleto" obligatorio autoComplete="name"
@@ -94,7 +95,7 @@ export default function Registro() {
           <Boton type="submit" className="w-full" disabled={enviando}>{enviando ? 'Creando cuenta…' : 'Registrarme'}</Boton>
         </form>
         <p className="mt-4 text-center text-sm">
-          ¿Ya tienes cuenta? <Link to="/iniciar-sesion" className="font-semibold text-exito">Inicia sesión</Link>
+          ¿Ya tienes cuenta? <Link to="/iniciar-sesion" state={ubicacion.state} className="font-semibold text-exito">Inicia sesión</Link>
         </p>
       </div>
     </div>

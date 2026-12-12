@@ -5,25 +5,52 @@ import { EstadoConsulta, Mensaje } from '../../components/ui/EstadoConsulta.jsx'
 import { Insignia } from '../../components/ui/Insignia.jsx';
 import { Tarjeta } from '../../components/ui/Tarjeta.jsx';
 import { useConsulta } from '../../hooks/useConsulta.js';
+import { LIMITES_DETALLE, separarLineas, validarLista } from '../../utils/detalleServicio.js';
 import { clinicoApi } from '../../servicios/clinicoApi.js';
 import { describirError } from '../../servicios/clienteApi.js';
 import { formatearPrecio } from '../../utils/formatos.js';
 
-const VALORES_VACIOS = { nombre: '', descripcion: '', categoria: '', duracionMinutos: '30', precioReferencial: '' };
+const VALORES_VACIOS = {
+  nombre: '', descripcion: '', categoria: '', duracionMinutos: '30', precioReferencial: '',
+  objetivos: '', publicoObjetivo: '', beneficios: '', incluye: '',
+};
+
+function valoresIniciales(servicio) {
+  return {
+    ...servicio,
+    duracionMinutos: String(servicio.duracionMinutos),
+    precioReferencial: String(servicio.precioReferencial),
+    objetivos: servicio.objetivos ?? '',
+    publicoObjetivo: servicio.publicoObjetivo ?? '',
+    beneficios: (servicio.beneficios ?? []).join('\n'),
+    incluye: (servicio.incluye ?? []).join('\n'),
+  };
+}
 
 function FormularioServicio({ servicioEditado, onGuardado, onCancelar }) {
-  const [valores, setValores] = useState(servicioEditado
-    ? { ...servicioEditado, duracionMinutos: String(servicioEditado.duracionMinutos), precioReferencial: String(servicioEditado.precioReferencial) }
-    : VALORES_VACIOS);
+  const [valores, setValores] = useState(servicioEditado ? valoresIniciales(servicioEditado) : VALORES_VACIOS);
+  const [errores, setErrores] = useState({});
   const [resultado, setResultado] = useState('');
 
   const modificar = (evento) => setValores({ ...valores, [evento.target.id]: evento.target.value });
 
   const guardar = async (evento) => {
     evento.preventDefault();
+    const beneficios = separarLineas(valores.beneficios);
+    const incluye = separarLineas(valores.incluye);
+    const nuevosErrores = {
+      beneficios: validarLista(beneficios, LIMITES_DETALLE.beneficios),
+      incluye: validarLista(incluye, LIMITES_DETALLE.incluye),
+    };
+    setErrores(nuevosErrores);
+    if (nuevosErrores.beneficios || nuevosErrores.incluye) {
+      return;
+    }
+    const detalle = { objetivos: valores.objetivos.trim(), publicoObjetivo: valores.publicoObjetivo.trim(), beneficios, incluye };
     const datos = {
       nombre: valores.nombre, descripcion: valores.descripcion, categoria: valores.categoria,
       duracionMinutos: Number(valores.duracionMinutos), precioReferencial: Number(valores.precioReferencial),
+      ...(servicioEditado ? detalle : Object.fromEntries(Object.entries(detalle).filter(([, valor]) => valor.length > 0))),
     };
     try {
       if (servicioEditado) {
@@ -48,8 +75,16 @@ function FormularioServicio({ servicioEditado, onGuardado, onCancelar }) {
         <CampoTexto etiqueta="Precio referencial (CLP)" id="precioReferencial" type="number" min="0" required
           value={valores.precioReferencial} onChange={modificar} />
         <div className="md:col-span-2">
-          <CampoAreaTexto etiqueta="Descripción" id="descripcion" required value={valores.descripcion} onChange={modificar} />
+          <CampoAreaTexto etiqueta="Descripción" id="descripcion" required maxLength={500} value={valores.descripcion} onChange={modificar} />
         </div>
+        <CampoAreaTexto etiqueta="Objetivos" id="objetivos" maxLength={LIMITES_DETALLE.objetivos}
+          value={valores.objetivos} onChange={modificar} />
+        <CampoAreaTexto etiqueta="A quién está dirigida" id="publicoObjetivo" maxLength={LIMITES_DETALLE.publicoObjetivo}
+          value={valores.publicoObjetivo} onChange={modificar} />
+        <CampoAreaTexto etiqueta="Beneficios (uno por línea)" id="beneficios" error={errores.beneficios}
+          value={valores.beneficios} onChange={modificar} />
+        <CampoAreaTexto etiqueta="Qué incluye (un elemento por línea)" id="incluye" error={errores.incluye}
+          value={valores.incluye} onChange={modificar} />
         <div className="flex gap-2">
           <Boton type="submit">Guardar</Boton>
           {servicioEditado && <Boton variante="suave" onClick={onCancelar}>Cancelar edición</Boton>}

@@ -134,6 +134,7 @@ function FormularioPerfilNutricionista({ perfil }) {
   const [valores, setValores] = useState({
     nombreCompleto: perfil.nombreCompleto, titulo: perfil.titulo ?? '',
     especialidades: perfil.especialidades.join(', '), biografia: perfil.biografia ?? '',
+    experiencia: perfil.experiencia ?? '',
   });
   const [errores, setErrores] = useState({});
   const [resultado, setResultado] = useState({ tipo: 'exito', texto: '' });
@@ -159,6 +160,7 @@ function FormularioPerfilNutricionista({ perfil }) {
         biografia: valores.biografia.trim() || null,
         fotoUrl: perfil.fotoUrl ?? null,
         serviciosIds: perfil.serviciosIds,
+        ...(valores.experiencia.trim() || perfil.experiencia ? { experiencia: valores.experiencia.trim() } : {}),
       });
       setResultado({ tipo: 'exito', texto: 'Perfil profesional actualizado' });
     } catch (error) {
@@ -176,6 +178,7 @@ function FormularioPerfilNutricionista({ perfil }) {
         <CampoTexto etiqueta="Especialidades (separadas por coma)" id="especialidades" value={valores.especialidades}
           onChange={manejarCambio} error={errores.especialidades} />
         <CampoAreaTexto etiqueta="Presentación" id="biografia" maxLength="1000" value={valores.biografia} onChange={manejarCambio} />
+        <CampoAreaTexto etiqueta="Experiencia" id="experiencia" maxLength="600" value={valores.experiencia} onChange={manejarCambio} />
         <Boton type="submit">Guardar perfil</Boton>
       </form>
     </Tarjeta>

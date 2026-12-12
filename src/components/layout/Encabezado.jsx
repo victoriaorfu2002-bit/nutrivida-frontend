@@ -1,32 +1,10 @@
 
-import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import GrupoNavegacion from './GrupoNavegacion.jsx';
 import { useAutenticacion } from '../../hooks/useAutenticacion.js';
-
-const enlacesPublicos = [
-  { ruta: '/', etiqueta: 'Inicio' },
-  { ruta: '/servicios', etiqueta: 'Servicios' },
-  { ruta: '/nutricionistas', etiqueta: 'Nutricionistas' },
-  { ruta: '/nosotros', etiqueta: 'Conócenos' },
-  { ruta: '/blog', etiqueta: 'Blog' },
-  { ruta: '/contacto', etiqueta: 'Contacto' },
-];
-
-const enlacesPorRol = {
-  PACIENTE: [
-    { ruta: '/mis-citas', etiqueta: 'Mis citas' },
-    { ruta: '/seguimiento', etiqueta: 'Seguimiento' },
-    { ruta: '/planes-alimentarios', etiqueta: 'Mi plan' },
-  ],
-  NUTRICIONISTA: [
-    { ruta: '/agenda', etiqueta: 'Agenda' },
-    { ruta: '/pacientes', etiqueta: 'Pacientes' },
-  ],
-  ADMINISTRADOR: [
-    { ruta: '/administracion', etiqueta: 'Administración' },
-    { ruta: '/reportes', etiqueta: 'Reportes' },
-  ],
-};
+import { ETIQUETAS_ROL } from '../../utils/formatos.js';
+import { NAVEGACION_POR_ROL, NAVEGACION_VISITANTE } from '../../utils/navegacion.js';
 
 const claseEnlace = ({ isActive }) => {
   const activo = isActive ? 'border-bottom border-2 pb-1' : '';
@@ -35,15 +13,43 @@ const claseEnlace = ({ isActive }) => {
 
 export default function Encabezado() {
   const [abierto, setAbierto] = useState(false);
+  const [grupo, setGrupo] = useState({ etiqueta: null, ubicacion: null });
+  const ubicacion = useLocation();
   const { usuario, autenticado, cerrarSesion } = useAutenticacion();
   const navegar = useNavigate();
 
-  const cerrarMenu = () => setAbierto(false);
+  const grupoAbierto = grupo.ubicacion === ubicacion.key ? grupo.etiqueta : null;
 
-  const enlaces = [
-    ...enlacesPublicos,
-    ...(usuario ? enlacesPorRol[usuario.rol] ?? [] : []),
-  ];
+  const cerrarGrupo = useCallback(() => setGrupo({ etiqueta: null, ubicacion: null }), []);
+
+  const cerrarMenu = () => {
+    setAbierto(false);
+    cerrarGrupo();
+  };
+
+  useEffect(() => {
+    if (!grupoAbierto) {
+      return undefined;
+    }
+    const cerrarSiEsExterno = (evento) => {
+      if (!evento.target.closest?.('.grupo-navegacion')) {
+        cerrarGrupo();
+      }
+    };
+    const cerrarConEscape = (evento) => {
+      if (evento.key === 'Escape') {
+        cerrarGrupo();
+      }
+    };
+    document.addEventListener('pointerdown', cerrarSiEsExterno);
+    document.addEventListener('keydown', cerrarConEscape);
+    return () => {
+      document.removeEventListener('pointerdown', cerrarSiEsExterno);
+      document.removeEventListener('keydown', cerrarConEscape);
+    };
+  }, [grupoAbierto, cerrarGrupo]);
+
+  const elementos = (usuario && NAVEGACION_POR_ROL[usuario.rol]) || NAVEGACION_VISITANTE;
 
   const salir = async () => {
     cerrarMenu();
@@ -69,7 +75,7 @@ export default function Encabezado() {
 
         <button
           type="button"
-          className="btn btn-outline-light d-md-none d-flex flex-column justify-content-center align-items-center p-2"
+          className="btn btn-outline-light d-lg-none d-flex flex-column justify-content-center align-items-center p-2"
           aria-expanded={abierto}
           aria-controls="menu-secciones"
           onClick={() => setAbierto(!abierto)}
@@ -96,33 +102,43 @@ export default function Encabezado() {
           id="menu-secciones"
           aria-label="Secciones"
           className={`navegacion-principal ${
-            abierto ? 'd-block w-100 mt-3' : 'd-none d-md-block'
+            abierto ? 'd-block w-100 mt-3' : 'd-none d-lg-block'
           }`}
         >
-          <ul className="d-flex flex-column flex-md-row gap-3 gap-md-4 list-unstyled mb-0 align-items-md-center">
-            {enlaces.map((enlace) => (
-              <li key={enlace.ruta}>
-                <NavLink
-                  to={enlace.ruta}
-                  end={enlace.ruta === '/'}
-                  className={claseEnlace}
-                  onClick={cerrarMenu}
-                >
-                  {enlace.etiqueta}
+          <ul className="d-flex flex-column flex-lg-row gap-2 gap-lg-3 list-unstyled mb-0 align-items-lg-center">
+            {elementos.map((elemento) => (elemento.enlaces ? (
+              <GrupoNavegacion
+                key={elemento.etiqueta}
+                etiqueta={elemento.etiqueta}
+                enlaces={elemento.enlaces}
+                abierto={grupoAbierto === elemento.etiqueta}
+                onAlternar={() => setGrupo(grupoAbierto === elemento.etiqueta
+                  ? { etiqueta: null, ubicacion: null }
+                  : { etiqueta: elemento.etiqueta, ubicacion: ubicacion.key })}
+                onCerrar={cerrarGrupo}
+                onNavegar={cerrarMenu}
+              />
+            ) : (
+              <li key={elemento.ruta}>
+                <NavLink to={elemento.ruta} end={elemento.ruta === '/'} className={claseEnlace} onClick={cerrarMenu}>
+                  {elemento.etiqueta}
                 </NavLink>
               </li>
-            ))}
+            )))}
 
             {autenticado && usuario ? (
               <>
                 <li>
-                  <NavLink
-                    to="/perfil"
-                    className={claseEnlace}
-                    onClick={cerrarMenu}
-                  >
-                    {usuario.nombreCompleto?.split(' ')[0] ?? 'Perfil'}
-                  </NavLink>
+                  <span className="d-flex align-items-center gap-2">
+                    <NavLink
+                      to="/perfil"
+                      className={claseEnlace}
+                      onClick={cerrarMenu}
+                    >
+                      {usuario.nombreCompleto?.split(' ')[0] ?? 'Perfil'}
+                    </NavLink>
+                    <span className="insignia-rol">{ETIQUETAS_ROL[usuario.rol]}</span>
+                  </span>
                 </li>
                 <li>
                   <button

@@ -5,13 +5,8 @@ import { CampoTexto } from '../components/ui/Campo.jsx';
 import { Mensaje } from '../components/ui/EstadoConsulta.jsx';
 import { useAutenticacion } from '../hooks/useAutenticacion.js';
 import { describirError } from '../servicios/clienteApi.js';
+import { resolverDestino } from '../utils/destinos.js';
 import { validarCorreo } from '../utils/validadores.js';
-
-const RUTA_INICIAL_POR_ROL = {
-  PACIENTE: '/mis-citas',
-  NUTRICIONISTA: '/agenda',
-  ADMINISTRADOR: '/administracion',
-};
 
 export default function IniciarSesion() {
   const { iniciarSesion, autenticado, usuario, avisoSesion } = useAutenticacion();
@@ -23,7 +18,7 @@ export default function IniciarSesion() {
   const [enviando, setEnviando] = useState(false);
 
   if (autenticado) {
-    return <Navigate to={ubicacion.state?.desde ?? RUTA_INICIAL_POR_ROL[usuario.rol]} replace />;
+    return <Navigate to={resolverDestino(ubicacion.state?.desde, usuario.rol)} replace />;
   }
 
   const manejarCambio = (evento) => setValores({ ...valores, [evento.target.name]: evento.target.value });
@@ -42,7 +37,7 @@ export default function IniciarSesion() {
     setErrorGeneral('');
     try {
       const sesion = await iniciarSesion(valores.correo.trim(), valores.contrasena);
-      navegar(ubicacion.state?.desde ?? RUTA_INICIAL_POR_ROL[sesion.rol], { replace: true });
+      navegar(resolverDestino(ubicacion.state?.desde, sesion.rol), { replace: true });
     } catch (error) {
       setErrorGeneral(describirError(error));
     } finally {
@@ -64,7 +59,7 @@ export default function IniciarSesion() {
           <Boton type="submit" className="w-full" disabled={enviando}>{enviando ? 'Ingresando…' : 'Ingresar'}</Boton>
         </form>
         <p className="mt-4 text-center text-sm">
-          ¿Aún no tienes cuenta? <Link to="/registro" className="font-semibold text-exito">Regístrate</Link>
+          ¿Aún no tienes cuenta? <Link to="/registro" state={ubicacion.state} className="font-semibold text-exito">Regístrate</Link>
         </p>
       </div>
     </div>

@@ -1,7 +1,11 @@
 
 import { useState } from 'react';
 import { useConsulta } from '../hooks/useConsulta.js';
-import { EnlaceBoton } from '../components/ui/Boton.jsx';
+import BotonReservar from '../components/citas/BotonReservar.jsx';
+import DetalleServicio, { ContenidoServicio } from '../components/servicios/DetalleServicio.jsx';
+import { useAncho } from '../hooks/useAncho.js';
+import { calcularDistribucion } from '../utils/distribucion.js';
+import { Boton } from '../components/ui/Boton.jsx';
 import { clinicoApi } from '../servicios/clinicoApi.js';
 import { EstadoConsulta } from '../components/ui/EstadoConsulta.jsx';
 import { SERVICIOS_REFERENCIALES } from '../datos/contenidoInstitucional.js';
@@ -9,7 +13,9 @@ import { formatearPrecio } from '../utils/formatos.js';
 
 export default function Servicios() {
   const [busqueda, setBusqueda] = useState('');
+  const [detalleAbierto, setDetalleAbierto] = useState(null);
   const [filtroActivo, setFiltroActivo] = useState('todos');
+  const [medirContenedor, ancho] = useAncho();
 
   const { datos, cargando, error, recargar } = useConsulta(
     () => clinicoApi.listarServicios({ tamano: 50 })
@@ -38,10 +44,12 @@ export default function Servicios() {
     return coincideBusqueda && coincideFiltro;
   });
 
+  const { columnas, amplia } = calcularDistribucion(serviciosFiltrados.length, ancho);
+
   return (
     <section
       id="servicios"
-      className="mx-auto w-full max-w-[64rem] px-4 py-6 sm:px-6 sm:py-8"
+      className="mx-auto w-full px-4 py-6 sm:px-6 sm:py-8"
     >
       <h2 className="text-center mb-4 fw-bold">
         Nuestros servicios
@@ -99,14 +107,16 @@ export default function Servicios() {
         vacio={serviciosFiltrados.length === 0}
         mensajeVacio="No se encontraron servicios que coincidan con la búsqueda."
       >
-        <div className="contenedor-servicios row g-4 justify-content-center">
+        <div ref={medirContenedor}>
+          <div className={`rejilla-catalogo ${serviciosFiltrados.length === 1 ? 'rejilla-unica' : ''}`} style={{ '--columnas': columnas }}>
           {serviciosFiltrados.map((servicio) => (
-            <div
-              key={servicio.id}
-              className="col-12 col-md-6 col-lg-4 d-flex align-items-stretch"
-            >
-              <article className="card tarjeta-servicio w-100 shadow-sm border-0 rounded-4 p-4 text-center">
-                <div className="card-body d-flex flex-column justify-content-center">
+            <div key={servicio.id} className="d-flex align-items-stretch">
+              <article className={`card tarjeta-servicio w-100 shadow-sm border-0 rounded-4 p-4 text-center ${amplia ? 'ficha-amplia' : ''}`}>
+                <div className="card-body d-flex flex-column p-0">
+                  {servicio.categoria && (
+                    <p className="etiqueta-categoria align-self-center">{servicio.categoria}</p>
+                  )}
+
                   <h3 className="card-title h4 text-success fw-bold mb-3">
                     {servicio.nombre}
                   </h3>
@@ -116,28 +126,47 @@ export default function Servicios() {
                   </p>
 
                   {servicio.duracionMinutos && (
-                    <p className="text-muted small">
-                      {servicio.duracionMinutos} minutos
-                      {' · '}
-                      {formatearPrecio(servicio.precioReferencial)}
-                    </p>
+                    <dl className={`cifras-servicio ${amplia ? '' : 'mt-auto'}`}>
+                      <div>
+                        <dt>Duración</dt>
+                        <dd>{servicio.duracionMinutos} min</dd>
+                      </div>
+                      <div>
+                        <dt>Precio</dt>
+                        <dd>{formatearPrecio(servicio.precioReferencial)}</dd>
+                      </div>
+                    </dl>
                   )}
 
-                  {!sinConexion && (
-                    <EnlaceBoton
-                      variante="contorno"
-                      to={`/mis-citas/nueva?servicioId=${servicio.id}`}
-                      className="mt-3"
-                    >
-                      Reservar
-                    </EnlaceBoton>
+                  {amplia && !sinConexion && (
+                    <div className="secciones-ficha">
+                      <ContenidoServicio servicio={servicio} Encabezado="h4" />
+                    </div>
                   )}
+
+                  <div className="acciones-ficha mt-auto">
+                    {!sinConexion && !amplia && (
+                      <Boton variante="suave" onClick={() => setDetalleAbierto(servicio)}
+                        aria-label={`Ver detalle de ${servicio.nombre}`}>
+                        Ver detalle
+                      </Boton>
+                    )}
+
+                    {!sinConexion && (
+                      <BotonReservar destino={`/mis-citas/nueva?servicioId=${servicio.id}`} />
+                    )}
+                  </div>
                 </div>
               </article>
             </div>
           ))}
+          </div>
         </div>
       </EstadoConsulta>
+
+      {detalleAbierto && (
+        <DetalleServicio servicio={detalleAbierto} onCerrar={() => setDetalleAbierto(null)} />
+      )}
     </section>
   );
 }
