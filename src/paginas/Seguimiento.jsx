@@ -145,11 +145,11 @@ export default function Seguimiento() {
           <div className="space-y-5">
             <Tarjeta titulo="Evolución del peso">
               <GraficoLineas titulo="Evolución del peso en kilogramos" unidad=" kg"
-                puntos={puntos.map((punto) => ({ etiqueta: formatearFecha(punto.fecha), valor: punto.pesoKg }))} />
+                puntos={puntos.map((punto) => ({ fecha: punto.fecha, valor: punto.pesoKg }))} />
             </Tarjeta>
             <Tarjeta titulo="Evolución del IMC">
-              <GraficoLineas titulo="Evolución del índice de masa corporal"
-                puntos={puntos.map((punto) => ({ etiqueta: formatearFecha(punto.fecha), valor: punto.imc }))} />
+              <GraficoLineas titulo="Evolución del índice de masa corporal" umbral={0.2}
+                puntos={puntos.map((punto) => ({ fecha: punto.fecha, valor: punto.imc }))} />
               <p className="mt-2 text-xs text-gray-500">El IMC es un indicador referencial y no reemplaza la evaluación nutricional completa.</p>
             </Tarjeta>
             <HistorialMediciones pacienteId={pacienteId} mediciones={mediciones} puedeAnular={puedeEscribir}

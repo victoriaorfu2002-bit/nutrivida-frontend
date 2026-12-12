@@ -1,3 +1,4 @@
+import BotonReservar from '../components/citas/BotonReservar.jsx';
 import { Link } from 'react-router-dom';
 import { NUTRICIONISTAS_REFERENCIALES } from '../datos/contenidoInstitucional.js';
 import { EnlaceBoton } from '../components/ui/Boton.jsx';
@@ -48,7 +49,7 @@ export default function Nosotros() {
           <h2 id="equipo-nosotros" className="h3 mb-0">Nuestro equipo</h2>
           <div className="d-flex flex-wrap gap-3">
             <Link to="/nutricionistas">Ver catálogo de especialistas</Link>
-            <Link to="/mis-citas/nueva">Reservar una hora</Link>
+            <BotonReservar destino="/mis-citas/nueva" etiqueta="Reservar una hora" comoEnlace />
           </div>
         </div>
         <ul className="row g-3 list-unstyled">

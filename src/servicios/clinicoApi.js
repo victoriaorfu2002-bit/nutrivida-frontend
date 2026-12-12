@@ -12,6 +12,8 @@ export const clinicoApi = {
   consultarMiPerfilNutricionista: () => solicitar('clinico', 'GET', '/api/v1/nutricionistas/yo'),
   actualizarMiPerfilNutricionista: (datos) => solicitar('clinico', 'PUT', '/api/v1/nutricionistas/yo', { cuerpo: datos }),
   crearNutricionista: (datos) => solicitar('clinico', 'POST', '/api/v1/nutricionistas', { cuerpo: datos }),
+  actualizarNutricionista: (nutricionistaId, datos) =>
+    solicitar('clinico', 'PUT', `/api/v1/nutricionistas/${nutricionistaId}`, { cuerpo: datos }),
   cambiarEstadoNutricionista: (nutricionistaId, activo) =>
     solicitar('clinico', 'PATCH', `/api/v1/nutricionistas/${nutricionistaId}/estado`, { cuerpo: { activo } }),
 

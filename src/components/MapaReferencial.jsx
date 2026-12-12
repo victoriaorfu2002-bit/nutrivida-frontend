@@ -128,7 +128,7 @@ export default function MapaReferencial() {
                 <h2 id="titulo-ubicacion">¿Dónde estamos?</h2>
                 <p>{UBICACION_CLINICA.direccion}</p>
                 <p className="ubicacion-contacto-aviso">
-                    Ubicación utilizada para la demostración académica.
+                    Ubicación referencial.
                 </p>
                 <div className="d-flex flex-wrap gap-2">
                     <button type="button" className="btn btn-success" onClick={solicitarIndicaciones}>

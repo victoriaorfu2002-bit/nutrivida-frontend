@@ -4,6 +4,7 @@ import { Boton } from '../components/ui/Boton.jsx';
 import { CampoAreaTexto } from '../components/ui/Campo.jsx';
 import { EstadoConsulta, Mensaje } from '../components/ui/EstadoConsulta.jsx';
 import { Insignia } from '../components/ui/Insignia.jsx';
+import Dialogo from '../components/ui/Dialogo.jsx';
 import { Tarjeta } from '../components/ui/Tarjeta.jsx';
 import { usePacienteActual } from '../hooks/usePacienteActual.js';
 import { useConsulta } from '../hooks/useConsulta.js';
@@ -59,6 +60,14 @@ function PlanVigente({ plan }) {
   return (
     <Tarjeta titulo={`Plan vigente · versión ${plan.numeroVersion}`}
       acciones={<span className="text-sm text-gray-500">Desde {formatearFecha(plan.vigenteDesde)}</span>}>
+      <ContenidoPlan plan={plan} />
+    </Tarjeta>
+  );
+}
+
+function ContenidoPlan({ plan }) {
+  return (
+    <>
       <h3 className="font-semibold">Objetivos</h3>
       <ul className="mb-4 list-disc pl-5">{plan.objetivos.map((objetivo) => <li key={objetivo}>{objetivo}</li>)}</ul>
       <div className="grid gap-3 md:grid-cols-2">
@@ -68,11 +77,35 @@ function PlanVigente({ plan }) {
             <ul className="text-sm">
               {comida.alimentos.map((item) => <li key={item.alimento}>{item.alimento}: {item.cantidad} {item.unidad}</li>)}
             </ul>
+            {comida.recomendaciones && <p className="mt-1 text-sm text-gray-600">{comida.recomendaciones}</p>}
           </article>
         ))}
       </div>
       {plan.recomendacionesGenerales && <p className="mt-4 text-sm text-gray-600">{plan.recomendacionesGenerales}</p>}
-    </Tarjeta>
+    </>
+  );
+}
+
+function VisorVersion({ plan, onCerrar }) {
+  const autor = useConsulta(
+    () => (plan.nutricionistaId ? clinicoApi.consultarNutricionista(plan.nutricionistaId) : Promise.resolve(null)),
+    { nutricionistaId: plan.nutricionistaId },
+  );
+  const nombreAutor = autor.datos?.nombreCompleto ?? (autor.cargando ? 'Cargando…' : 'No disponible');
+
+  return (
+    <Dialogo titulo={`Plan alimentario · versión ${plan.numeroVersion}`} onCerrar={onCerrar} amplio>
+      <dl className="datos-version">
+        <div><dt>Estado</dt><dd>{plan.estado}</dd></div>
+        <div><dt>Vigente desde</dt><dd>{formatearFecha(plan.vigenteDesde)}</dd></div>
+        {plan.vigenteHasta && <div><dt>Vigente hasta</dt><dd>{formatearFecha(plan.vigenteHasta)}</dd></div>}
+        <div><dt>Autor</dt><dd>{nombreAutor}</dd></div>
+      </dl>
+      <ContenidoPlan plan={plan} />
+      <div className="dialogo-acciones mt-3">
+        <Boton variante="suave" onClick={onCerrar}>Cerrar</Boton>
+      </div>
+    </Dialogo>
   );
 }
 
@@ -85,6 +118,7 @@ export default function PlanesAlimentarios() {
   const versiones = useConsulta(
     () => (pacienteId ? clinicoApi.listarVersionesPlan(pacienteId) : Promise.resolve(null)), { pacienteId },
   );
+  const [versionAbierta, setVersionAbierta] = useState(null);
   const sinPlan = vigente.error?.mensaje?.includes('no tiene un plan');
   const recargar = () => {
     vigente.recargar();
@@ -111,6 +145,10 @@ export default function PlanesAlimentarios() {
                     <span>Versión {version.numeroVersion}</span>
                     <span className="text-gray-500">{formatearFecha(version.vigenteDesde)}</span>
                     <Insignia tipo={version.estado === 'VIGENTE' ? 'positivo' : 'neutro'}>{version.estado}</Insignia>
+                    <Boton variante="suave" onClick={() => setVersionAbierta(version)}
+                      aria-label={`Ver contenido de la versión ${version.numeroVersion}`}>
+                      Ver contenido
+                    </Boton>
                   </li>
                 ))}
               </ul>
@@ -118,6 +156,7 @@ export default function PlanesAlimentarios() {
           )}
         </div>
       </EstadoConsulta>
+      {versionAbierta && <VisorVersion plan={versionAbierta} onCerrar={() => setVersionAbierta(null)} />}
     </Contenedor>
   );
 }

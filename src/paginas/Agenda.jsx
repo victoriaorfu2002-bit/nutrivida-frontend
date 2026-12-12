@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import BannerRecordatorios from '../components/citas/BannerRecordatorios.jsx';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import Contenedor from '../components/layout/Contenedor.jsx';
 import { Boton } from '../components/ui/Boton.jsx';
 import { CampoSeleccion, CampoTexto } from '../components/ui/Campo.jsx';
@@ -11,6 +11,7 @@ import { useConsulta } from '../hooks/useConsulta.js';
 import { agendaApi } from '../servicios/agendaApi.js';
 import { clinicoApi } from '../servicios/clinicoApi.js';
 import { describirError } from '../servicios/clienteApi.js';
+import { PESTANAS_AGENDA, claveValida } from '../utils/navegacion.js';
 import { ETIQUETAS_DIA, ETIQUETAS_ESTADO_CITA, formatearFechaHora } from '../utils/formatos.js';
 
 const DIAS = Object.keys(ETIQUETAS_DIA);
@@ -244,14 +245,15 @@ function ConfiguracionDeAgenda() {
 }
 
 export default function Agenda() {
-  const [pestana, setPestana] = useState('citas');
+  const [parametros, setParametros] = useSearchParams();
+  const pestana = claveValida(PESTANAS_AGENDA, parametros.get('pestana'));
 
   return (
     <Contenedor titulo="Mi agenda" descripcion="Gestiona tus citas, tu jornada y tus ausencias.">
       <BannerRecordatorios rol="NUTRICIONISTA" />
       <div role="tablist" className="mb-5 flex gap-2">
-        {[['citas', 'Citas'], ['horarios', 'Horarios y bloqueos']].map(([clave, etiqueta]) => (
-          <button key={clave} type="button" role="tab" aria-selected={pestana === clave} onClick={() => setPestana(clave)}
+        {PESTANAS_AGENDA.map(({ clave, etiqueta }) => (
+          <button key={clave} type="button" role="tab" aria-selected={pestana === clave} onClick={() => setParametros({ pestana: clave }, { replace: true })}
             className={`pestana-seccion rounded-lg px-4 py-2 font-semibold ${pestana === clave ? 'bg-exito text-white' : 'bg-white text-exito'}`}>
             {etiqueta}
           </button>

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import Contenedor from '../components/layout/Contenedor.jsx';
 import { Boton } from '../components/ui/Boton.jsx';
 import { CampoAreaTexto, CampoTexto } from '../components/ui/Campo.jsx';
@@ -223,8 +224,16 @@ export default function FichaClinica() {
   );
   const sinFicha = ficha.error?.mensaje && ficha.error.mensaje.includes('aún no tiene ficha');
 
+  const rutaBase = puedeEscribir ? `/pacientes/${pacienteId}` : '';
+  const accesos = pacienteId && (
+    <nav aria-label="Accesos del paciente" className="accesos-ficha">
+      <Link className="boton boton-contorno" to={`${rutaBase}/seguimiento`}>Seguimiento nutricional</Link>
+      <Link className="boton boton-contorno" to={`${rutaBase}/planes-alimentarios`}>Plan alimentario</Link>
+    </nav>
+  );
+
   return (
-    <Contenedor titulo="Ficha clínica nutricional" descripcion={paciente?.nombreCompleto}>
+    <Contenedor titulo="Ficha clínica nutricional" descripcion={paciente?.nombreCompleto} acciones={accesos}>
       <EstadoConsulta cargando={cargandoPaciente || ficha.cargando} error={errorPaciente || (sinFicha ? null : ficha.error)}
         onReintentar={ficha.recargar}>
         {sinFicha ? (

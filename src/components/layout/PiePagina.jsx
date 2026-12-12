@@ -41,6 +41,8 @@ export default function PiePagina() {
         <div className="border-top border-secondary pt-3 text-center inferior-pie-pagina">
           <p className="small text-muted mb-0">
             &copy; 2026 Clínica Nutricional NutriVida. Todos los derechos reservados. Desarrollado para DSY1104.
+            <br />
+            Proyecto académico con información de ejemplo. No ingreses datos personales reales.
           </p>
         </div>
       </div>

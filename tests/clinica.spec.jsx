@@ -14,7 +14,7 @@ vi.mock('../src/servicios/clinicoApi.js', () => ({
     consultarMiPerfilPaciente: vi.fn(), consultarPaciente: vi.fn(), consultarFicha: vi.fn(), abrirFicha: vi.fn(),
     registrarEvolucion: vi.fn(), corregirEvolucion: vi.fn(), consultarEvolucionMediciones: vi.fn(),
     registrarMedicion: vi.fn(), consultarPlanVigente: vi.fn(), listarVersionesPlan: vi.fn(), crearPlan: vi.fn(),
-    actualizarPlan: vi.fn(), actualizarFicha: vi.fn(), listarMediciones: vi.fn(), anularMedicion: vi.fn(),
+    actualizarPlan: vi.fn(), consultarNutricionista: vi.fn(), actualizarFicha: vi.fn(), listarMediciones: vi.fn(), anularMedicion: vi.fn(),
   },
 }));
 
@@ -192,6 +192,58 @@ describe('Seguimiento nutricional', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Registrar' }));
 
     expect(await screen.findByText('Debe indicar la estatura en la primera medición')).toBeTruthy();
+  });
+});
+
+describe('Accesos desde la ficha clínica', () => {
+  beforeEach(() => {
+    sessionStorage.clear();
+    vi.clearAllMocks();
+    clinicoApi.consultarPaciente.mockResolvedValue(PACIENTE);
+    clinicoApi.consultarMiPerfilPaciente.mockResolvedValue(PACIENTE);
+    clinicoApi.consultarFicha.mockResolvedValue(FICHA);
+  });
+
+  it.each([
+    ['NUTRICIONISTA', '/pacientes/p1/ficha-clinica', '/pacientes/p1'],
+    ['PACIENTE', '/ficha-clinica', ''],
+  ])('lleva al seguimiento y al plan según el rol %s', async (rol, ruta, base) => {
+    guardarSesionDePrueba(rol);
+    renderizarEn(rutaDePaciente(<FichaClinica />), ruta);
+
+    expect((await screen.findByRole('link', { name: 'Seguimiento nutricional' })).getAttribute('href')).toBe(`${base}/seguimiento`);
+    expect(screen.getByRole('link', { name: 'Plan alimentario' }).getAttribute('href')).toBe(`${base}/planes-alimentarios`);
+  });
+});
+
+describe('Historial de planes', () => {
+  const ANTERIOR = {
+    id: 'pl0', numeroVersion: 1, estado: 'REEMPLAZADO', nutricionistaId: 'n1', vigenteDesde: '2026-08-01', vigenteHasta: '2026-09-30',
+    objetivos: ['Ordenar horarios'], recomendacionesGenerales: 'Preferir agua',
+    comidas: [{ nombre: 'Cena', horario: '20:00', recomendaciones: 'Cenar temprano', alimentos: [{ alimento: 'Lentejas', cantidad: 150, unidad: 'g' }] }],
+  };
+
+  beforeEach(() => {
+    sessionStorage.clear();
+    vi.clearAllMocks();
+    clinicoApi.consultarMiPerfilPaciente.mockResolvedValue(PACIENTE);
+    clinicoApi.consultarPlanVigente.mockRejectedValue(new ErrorApi(404, 'RECURSO_NO_ENCONTRADO', 'El paciente no tiene un plan alimentario vigente'));
+    clinicoApi.listarVersionesPlan.mockResolvedValue({ contenido: [ANTERIOR] });
+    clinicoApi.consultarNutricionista.mockResolvedValue({ id: 'n1', nombreCompleto: 'Ana Autora' });
+  });
+
+  it('muestra una versión anterior completa y solo de lectura', async () => {
+    guardarSesionDePrueba('PACIENTE');
+    renderizarEn(rutaDePaciente(<PlanesAlimentarios />), '/planes-alimentarios');
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Ver contenido de la versión 1' }));
+
+    const visor = screen.getByRole('dialog', { name: 'Plan alimentario · versión 1' });
+    expect(await screen.findByText('Ana Autora')).toBeTruthy();
+    for (const texto of ['Ordenar horarios', 'Lentejas: 150 g', 'Cenar temprano', 'Preferir agua', 'REEMPLAZADO']) {
+      expect(visor.textContent).toContain(texto);
+    }
+    expect(visor.querySelectorAll('input, textarea, select')).toHaveLength(0);
   });
 });
 
