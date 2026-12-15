@@ -145,7 +145,7 @@ describe('Solicitud de cita', () => {
     ]);
   });
 
-  it('guía el flujo servicio, profesional, horario y motivo hasta enviar la solicitud', async () => {
+  it('guía el flujo servicio, profesional, horario y motivo hasta la vista de confirmación y envío', async () => {
     agendaApi.solicitarCita.mockResolvedValue({ id: 'c9' });
     renderizarEn(
       <Routes>
@@ -160,7 +160,15 @@ describe('Solicitud de cita', () => {
     const horarios = await screen.findByRole('list', { name: 'Horarios disponibles' });
     await userEvent.click(within(horarios).getAllByRole('button')[0]);
     await userEvent.type(screen.getByLabelText('Motivo'), 'Control de peso mensual');
-    await userEvent.click(screen.getByRole('button', { name: 'Enviar solicitud' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Revisar reserva' }));
+
+    expect(screen.getByRole('heading', { name: 'Confirmación de reserva' })).toBeTruthy();
+    expect(screen.getByText('Control nutricional')).toBeTruthy();
+    expect(screen.getByText('Ana Ficticia')).toBeTruthy();
+    expect(screen.getByText('Control de peso mensual')).toBeTruthy();
+    expect(agendaApi.solicitarCita).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar y enviar solicitud' }));
 
     expect(await screen.findByText('Listado de mis citas')).toBeTruthy();
     expect(agendaApi.solicitarCita).toHaveBeenCalledWith({
@@ -168,16 +176,23 @@ describe('Solicitud de cita', () => {
     });
   });
 
-  it('exige un motivo antes de enviar y muestra el resumen seleccionado', async () => {
+  it('exige un motivo antes de pasar a la confirmación y permite volver a editar', async () => {
     renderizarEn(<SolicitarCita />, '/mis-citas/nueva?servicioId=s1&nutricionistaId=n1');
 
     const horarios = await screen.findByRole('list', { name: 'Horarios disponibles' });
     await userEvent.click(within(horarios).getAllByRole('button')[0]);
-    await userEvent.click(screen.getByRole('button', { name: 'Enviar solicitud' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Revisar reserva' }));
 
     expect(screen.getByText(/Describe brevemente el motivo/)).toBeTruthy();
-    expect(screen.getByText('Nutricionista: Ana Ficticia')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Confirmación de reserva' })).toBeNull();
     expect(agendaApi.solicitarCita).not.toHaveBeenCalled();
+
+    await userEvent.type(screen.getByLabelText('Motivo'), 'Evaluación nutricional');
+    await userEvent.click(screen.getByRole('button', { name: 'Revisar reserva' }));
+    expect(screen.getByRole('heading', { name: 'Confirmación de reserva' })).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a editar' }));
+    expect(screen.getByLabelText('Motivo').value).toBe('Evaluación nutricional');
   });
 
   it('muestra el conflicto cuando el horario fue tomado por otra persona', async () => {
@@ -187,7 +202,8 @@ describe('Solicitud de cita', () => {
     const horarios = await screen.findByRole('list', { name: 'Horarios disponibles' });
     await userEvent.click(within(horarios).getAllByRole('button')[0]);
     await userEvent.type(screen.getByLabelText('Motivo'), 'Control mensual');
-    await userEvent.click(screen.getByRole('button', { name: 'Enviar solicitud' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Revisar reserva' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar y enviar solicitud' }));
 
     expect(await screen.findByText('El horario seleccionado ya no está disponible')).toBeTruthy();
   });
