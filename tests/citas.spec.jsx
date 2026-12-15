@@ -312,4 +312,35 @@ describe('Agenda del nutricionista', () => {
     expect(agendaApi.cancelarCita).toHaveBeenCalledWith('c1', 'Emergencia médica');
     expect(await screen.findByText('Cita cancelada')).toBeTruthy();
   });
+
+  it('permite filtrar citas por fecha y días previos en la agenda', async () => {
+    agendaApi.listarCitas.mockResolvedValue({ contenido: [] });
+    renderizarEn(<Agenda />);
+
+    await screen.findByLabelText('Desde');
+    await userEvent.type(screen.getByLabelText('Desde'), '2026-11-01');
+    await userEvent.type(screen.getByLabelText('Hasta'), '2026-11-05');
+
+    expect(agendaApi.listarCitas).toHaveBeenLastCalledWith(expect.objectContaining({
+      estado: 'SOLICITADA',
+      tamano: 50,
+      desde: expect.any(String),
+      hasta: expect.any(String),
+    }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Limpiar fechas' }));
+    expect(screen.getByLabelText('Desde').value).toBe('');
+    expect(screen.getByLabelText('Hasta').value).toBe('');
+  });
+
+  it('muestra aviso cuando el rango de fechas en la agenda es inválido', async () => {
+    agendaApi.listarCitas.mockResolvedValue({ contenido: [] });
+    renderizarEn(<Agenda />);
+
+    await screen.findByLabelText('Desde');
+    await userEvent.type(screen.getByLabelText('Desde'), '2026-11-10');
+    await userEvent.type(screen.getByLabelText('Hasta'), '2026-11-05');
+
+    expect(screen.getByText('La fecha inicial no puede ser posterior a la fecha final.')).toBeTruthy();
+  });
 });

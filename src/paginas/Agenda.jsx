@@ -13,7 +13,9 @@ import { agendaApi } from '../servicios/agendaApi.js';
 import { clinicoApi } from '../servicios/clinicoApi.js';
 import { describirError } from '../servicios/clienteApi.js';
 import { PESTANAS_AGENDA, claveValida } from '../utils/navegacion.js';
-import { ETIQUETAS_DIA, ETIQUETAS_ESTADO_CITA, formatearFechaHora } from '../utils/formatos.js';
+import {
+  ETIQUETAS_DIA, ETIQUETAS_ESTADO_CITA, convertirFechaAInstante, fechaLocalISO, formatearFechaHora,
+} from '../utils/formatos.js';
 
 const DIAS = Object.keys(ETIQUETAS_DIA);
 const FILTROS_ESTADO = [{ valor: '', etiqueta: 'Todas' }, ...Object.entries(ETIQUETAS_ESTADO_CITA).map(([valor, etiqueta]) => ({ valor, etiqueta }))];
@@ -87,12 +89,37 @@ function FilaCita({ cita, onAccion, onSolicitarCancelacion }) {
   );
 }
 
+function fechaHaceDias(dias) {
+  const fecha = new Date();
+  fecha.setDate(fecha.getDate() - dias);
+  return fechaLocalISO(fecha);
+}
+
 function ListaDeCitas() {
   const [estado, setEstado] = useState('SOLICITADA');
+  const [desde, setDesde] = useState('');
+  const [hasta, setHasta] = useState('');
   const [citaPorCancelar, setCitaPorCancelar] = useState(null);
   const [resultado, setResultado] = useState({ tipo: 'exito', texto: '' });
+
+  const rangoInvalido = Boolean(desde && hasta && desde > hasta);
+  const hayFiltroFecha = Boolean(desde || hasta);
+
   const { datos, cargando, error, recargar } = useConsulta(
-    () => agendaApi.listarCitas({ estado, tamano: 50 }), { estado },
+    () => {
+      if (rangoInvalido) {
+        return Promise.resolve({ contenido: [] });
+      }
+      const parametros = { estado, tamano: 50 };
+      if (desde) {
+        parametros.desde = convertirFechaAInstante(desde, false);
+      }
+      if (hasta) {
+        parametros.hasta = convertirFechaAInstante(hasta, true);
+      }
+      return agendaApi.listarCitas(parametros);
+    },
+    { estado, desde, hasta, rangoInvalido },
   );
 
   const ejecutar = async (accion, textoExito) => {
@@ -111,21 +138,54 @@ function ListaDeCitas() {
     await ejecutar(() => agendaApi.cancelarCita(cita.id, motivo), 'Cita cancelada');
   };
 
+  const verHoy = () => {
+    const hoy = fechaLocalISO(new Date());
+    setDesde(hoy);
+    setHasta(hoy);
+  };
+
+  const verUltimos7Dias = () => {
+    setDesde(fechaHaceDias(7));
+    setHasta(fechaLocalISO(new Date()));
+  };
+
+  const limpiarFechas = () => {
+    setDesde('');
+    setHasta('');
+  };
+
   return (
     <>
-      <div className="max-w-xs">
+      <div className="filtros-agenda mb-4">
         <CampoSeleccion etiqueta="Estado" id="filtro-estado" opciones={FILTROS_ESTADO} value={estado}
           onChange={(evento) => setEstado(evento.target.value)} />
+        <CampoTexto etiqueta="Desde" id="filtro-desde" type="date" value={desde}
+          onChange={(evento) => setDesde(evento.target.value)} />
+        <CampoTexto etiqueta="Hasta" id="filtro-hasta" type="date" value={hasta}
+          onChange={(evento) => setHasta(evento.target.value)} />
+        <div className="filtros-agenda-atajos mb-4">
+          <Boton variante="contorno" onClick={verHoy}>Hoy</Boton>
+          <Boton variante="contorno" onClick={verUltimos7Dias}>Últimos 7 días</Boton>
+          {hayFiltroFecha && (
+            <Boton variante="suave" onClick={limpiarFechas}>Limpiar fechas</Boton>
+          )}
+        </div>
       </div>
+      {rangoInvalido && (
+        <Mensaje>La fecha inicial no puede ser posterior a la fecha final.</Mensaje>
+      )}
       <Mensaje tipo={resultado.tipo}>{resultado.texto}</Mensaje>
-      <EstadoConsulta cargando={cargando} error={error} onReintentar={recargar}
-        vacio={datos?.contenido.length === 0} mensajeVacio="No hay citas con este estado.">
-        <ul className="space-y-3">
-          {datos?.contenido.map((cita) => (
-            <FilaCita key={cita.id} cita={cita} onAccion={ejecutar} onSolicitarCancelacion={setCitaPorCancelar} />
-          ))}
-        </ul>
-      </EstadoConsulta>
+      {!rangoInvalido && (
+        <EstadoConsulta cargando={cargando} error={error} onReintentar={recargar}
+          vacio={datos?.contenido.length === 0}
+          mensajeVacio={hayFiltroFecha ? 'No hay citas para los filtros seleccionados.' : 'No hay citas con este estado.'}>
+          <ul className="space-y-3">
+            {datos?.contenido.map((cita) => (
+              <FilaCita key={cita.id} cita={cita} onAccion={ejecutar} onSolicitarCancelacion={setCitaPorCancelar} />
+            ))}
+          </ul>
+        </EstadoConsulta>
+      )}
       <DialogoCancelarCita cita={citaPorCancelar} rol="NUTRICIONISTA" onConfirmar={confirmarCancelacion}
         onCerrar={() => setCitaPorCancelar(null)} />
     </>
