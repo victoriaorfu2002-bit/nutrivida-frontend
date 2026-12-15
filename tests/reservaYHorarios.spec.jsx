@@ -270,6 +270,35 @@ describe('Reserva de citas', () => {
     expect(screen.getByLabelText('Servicio').value).toBe('s-control');
     expect(screen.getByLabelText('Motivo').value).toBe('Control de nutrición deportiva');
   });
+
+  it('muestra especialidad, resumen del profesional y acceso a su perfil al seleccionarlo en la reserva', async () => {
+    const profesionalDetallado = {
+      ...PROFESIONAL_UNO,
+      titulo: 'Nutricionista clínica',
+      especialidades: ['Obesidad y síndrome metabólico'],
+      experiencia: '8 años en consulta clínica',
+      biografia: 'Enfoque basado en hábitos sostenibles.',
+    };
+    clinicoApi.listarNutricionistas.mockResolvedValue({
+      contenido: [profesionalDetallado], pagina: 0, tamano: 100, totalElementos: 1, totalPaginas: 1,
+    });
+    renderizarSolicitud('/mis-citas/nueva');
+
+    await userEvent.selectOptions(await screen.findByLabelText('Servicio'), 's-control');
+    const selector = await screen.findByLabelText('Nutricionista');
+    expect(within(selector).getByRole('option', {
+      name: 'Profesional Ficticio Uno — Obesidad y síndrome metabólico',
+    })).toBeTruthy();
+
+    await userEvent.selectOptions(selector, 'n-ficticio');
+    expect(screen.getByText('Nutricionista clínica')).toBeTruthy();
+    expect(screen.getByText('8 años en consulta clínica')).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Ver perfil' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Profesional Ficticio Uno' });
+    expect(within(dialogo).getByText('Enfoque basado en hábitos sostenibles.')).toBeTruthy();
+    expect(within(dialogo).queryByRole('link', { name: 'Reservar con este profesional' })).toBeNull();
+  });
 });
 
 describe('Formato de fecha y hora', () => {

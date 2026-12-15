@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import SelectorHorario from '../components/citas/SelectorHorario.jsx';
 import Contenedor from '../components/layout/Contenedor.jsx';
+import FotografiaProfesional from '../components/nutricionistas/FotografiaProfesional.jsx';
+import PerfilProfesional from '../components/nutricionistas/PerfilProfesional.jsx';
 import { Boton } from '../components/ui/Boton.jsx';
 import { CampoAreaTexto, CampoSeleccion } from '../components/ui/Campo.jsx';
 import { EstadoConsulta, Mensaje } from '../components/ui/EstadoConsulta.jsx';
@@ -12,6 +14,36 @@ import { clinicoApi } from '../servicios/clinicoApi.js';
 import { describirError } from '../servicios/clienteApi.js';
 import { formatearFechaHora, formatearPrecio } from '../utils/formatos.js';
 import { consultarTodasLasPaginas } from '../utils/paginacion.js';
+
+function etiquetaOpcionProfesional(candidato) {
+  const especialidad = candidato.especialidades?.[0];
+  return especialidad ? `${candidato.nombreCompleto} — ${especialidad}` : candidato.nombreCompleto;
+}
+
+function ResumenProfesionalReserva({ profesional, onVerPerfil }) {
+  if (!profesional) {
+    return null;
+  }
+  const especialidades = profesional.especialidades?.join(', ');
+  const detalle = profesional.experiencia || profesional.biografia;
+  if (!profesional.titulo && !especialidades && !detalle) {
+    return null;
+  }
+
+  return (
+    <div className="ficha-profesional-reserva">
+      <div className="ficha-profesional-reserva-info">
+        <FotografiaProfesional profesional={profesional} tamano={56} />
+        <div>
+          {profesional.titulo && <p className="mb-1 text-sm font-semibold">{profesional.titulo}</p>}
+          {especialidades && <p className="mb-1 text-sm text-exito">{especialidades}</p>}
+          {detalle && <p className="mb-0 text-sm text-gray-600">{detalle}</p>}
+        </div>
+      </div>
+      <Boton variante="contorno" onClick={() => onVerPerfil(profesional)}>Ver perfil</Boton>
+    </div>
+  );
+}
 
 export default function SolicitarCita() {
   const [parametros] = useSearchParams();
@@ -25,6 +57,7 @@ export default function SolicitarCita() {
   const [motivo, setMotivo] = useState('');
   const [errorMotivo, setErrorMotivo] = useState('');
   const [confirmando, setConfirmando] = useState(false);
+  const [perfilAbierto, setPerfilAbierto] = useState(null);
   const [errorEnvio, setErrorEnvio] = useState('');
   const [enviando, setEnviando] = useState(false);
 
@@ -49,10 +82,11 @@ export default function SolicitarCita() {
     && !profesionalesDelServicio.error && !profesionalEnServicio;
 
   const nutricionistaParaReserva = servicioId && profesionalEnServicio && !preseleccionInvalida ? nutricionistaId : '';
-  const nombreProfesional = fijadoVigente
-    ? profesionalInicial.datos.nombreCompleto
-    : listaDelServicio.find((candidato) => candidato.id === nutricionistaId)?.nombreCompleto
-      ?? (profesionalElegido?.id === nutricionistaId ? profesionalElegido.nombreCompleto : undefined);
+  const profesionalActual = fijadoVigente
+    ? profesionalInicial.datos
+    : listaDelServicio.find((candidato) => candidato.id === nutricionistaId)
+      ?? (profesionalElegido?.id === nutricionistaId ? profesionalElegido : null);
+  const nombreProfesional = profesionalActual?.nombreCompleto;
 
   const seleccionarServicio = (evento) => {
     setServicioId(evento.target.value);
@@ -179,6 +213,7 @@ export default function SolicitarCita() {
                   <p className="mb-0 font-semibold">{nombreProfesional}</p>
                   <Boton variante="contorno" onClick={cambiarProfesional}>Cambiar profesional</Boton>
                 </div>
+                <ResumenProfesionalReserva profesional={profesionalInicial.datos} onVerPerfil={setPerfilAbierto} />
                 {servicioId && profesionalesDelServicio.cargando && (
                   <p role="status" className="mt-3 text-sm text-gray-500">Verificando disponibilidad del servicio…</p>
                 )}
@@ -210,7 +245,10 @@ export default function SolicitarCita() {
                 vacio={listaDelServicio.length === 0} mensajeVacio="No hay profesionales disponibles para este servicio.">
                 <CampoSeleccion etiqueta="Nutricionista" id="nutricionista" marcador="Selecciona un profesional"
                   value={profesionalEnServicio ? nutricionistaId : ''} onChange={seleccionarProfesional}
-                  opciones={listaDelServicio.map((candidato) => ({ valor: candidato.id, etiqueta: candidato.nombreCompleto }))} />
+                  opciones={listaDelServicio.map((candidato) => ({ valor: candidato.id, etiqueta: etiquetaOpcionProfesional(candidato) }))} />
+                {profesionalEnServicio && (
+                  <ResumenProfesionalReserva profesional={profesionalActual} onVerPerfil={setPerfilAbierto} />
+                )}
               </EstadoConsulta>
             </Tarjeta>
           )}
@@ -231,6 +269,9 @@ export default function SolicitarCita() {
           )}
         </form>
       </div>
+      {perfilAbierto && (
+        <PerfilProfesional profesional={perfilAbierto} mostrarReserva={false} onCerrar={() => setPerfilAbierto(null)} />
+      )}
     </Contenedor>
   );
 }

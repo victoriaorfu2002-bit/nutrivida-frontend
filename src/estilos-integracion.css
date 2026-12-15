@@ -541,6 +541,26 @@ main .overflow-x-auto { border-radius: .7rem; }
 .resumen-reserva-detalle { display: block; color: #50625a; font-size: .8rem; }
 .resumen-servicios .boton { min-height: 32px; padding: .25rem .65rem; font-size: .8rem; }
 
+.ficha-profesional-reserva {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  margin-top: .75rem;
+  padding: .85rem 1rem;
+  border: 1px solid #e5ede7;
+  border-radius: .75rem;
+  background: #f8fbf9;
+}
+.ficha-profesional-reserva-info {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: flex-start;
+  gap: .75rem;
+  min-width: 0;
+}
+
 .resumen-confirmacion {
   display: grid;
   gap: .75rem;
