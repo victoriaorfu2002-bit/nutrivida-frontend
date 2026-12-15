@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import BannerRecordatorios from '../components/citas/BannerRecordatorios.jsx';
+import DialogoCancelarCita from '../components/citas/DialogoCancelarCita.jsx';
 import { Link, useSearchParams } from 'react-router-dom';
 import Contenedor from '../components/layout/Contenedor.jsx';
 import { Boton } from '../components/ui/Boton.jsx';
@@ -17,7 +18,7 @@ import { ETIQUETAS_DIA, ETIQUETAS_ESTADO_CITA, formatearFechaHora } from '../uti
 const DIAS = Object.keys(ETIQUETAS_DIA);
 const FILTROS_ESTADO = [{ valor: '', etiqueta: 'Todas' }, ...Object.entries(ETIQUETAS_ESTADO_CITA).map(([valor, etiqueta]) => ({ valor, etiqueta }))];
 
-function FilaCita({ cita, onAccion }) {
+function FilaCita({ cita, onAccion, onSolicitarCancelacion }) {
   const [motivoRechazo, setMotivoRechazo] = useState('');
   const [rechazando, setRechazando] = useState(false);
   const [reprogramando, setReprogramando] = useState(false);
@@ -45,7 +46,7 @@ function FilaCita({ cita, onAccion }) {
           <>
             <Boton onClick={() => onAccion(() => agendaApi.registrarAtencionRealizada(cita.id), 'Atención registrada')}>Atención realizada</Boton>
             <Boton variante="peligro" onClick={() => onAccion(() => agendaApi.registrarInasistencia(cita.id), 'Inasistencia registrada')}>Inasistencia</Boton>
-            <Boton variante="peligro" onClick={() => onAccion(() => agendaApi.cancelarCita(cita.id, 'Cancelada por el profesional'), 'Cita cancelada')}>Cancelar</Boton>
+            <Boton variante="peligro" onClick={() => onSolicitarCancelacion(cita)}>Cancelar</Boton>
           </>
         )}
         {(cita.estado === 'SOLICITADA' || cita.estado === 'CONFIRMADA') && (
@@ -88,6 +89,7 @@ function FilaCita({ cita, onAccion }) {
 
 function ListaDeCitas() {
   const [estado, setEstado] = useState('SOLICITADA');
+  const [citaPorCancelar, setCitaPorCancelar] = useState(null);
   const [resultado, setResultado] = useState({ tipo: 'exito', texto: '' });
   const { datos, cargando, error, recargar } = useConsulta(
     () => agendaApi.listarCitas({ estado, tamano: 50 }), { estado },
@@ -103,6 +105,12 @@ function ListaDeCitas() {
     }
   };
 
+  const confirmarCancelacion = async (motivo) => {
+    const cita = citaPorCancelar;
+    setCitaPorCancelar(null);
+    await ejecutar(() => agendaApi.cancelarCita(cita.id, motivo), 'Cita cancelada');
+  };
+
   return (
     <>
       <div className="max-w-xs">
@@ -113,9 +121,13 @@ function ListaDeCitas() {
       <EstadoConsulta cargando={cargando} error={error} onReintentar={recargar}
         vacio={datos?.contenido.length === 0} mensajeVacio="No hay citas con este estado.">
         <ul className="space-y-3">
-          {datos?.contenido.map((cita) => <FilaCita key={cita.id} cita={cita} onAccion={ejecutar} />)}
+          {datos?.contenido.map((cita) => (
+            <FilaCita key={cita.id} cita={cita} onAccion={ejecutar} onSolicitarCancelacion={setCitaPorCancelar} />
+          ))}
         </ul>
       </EstadoConsulta>
+      <DialogoCancelarCita cita={citaPorCancelar} rol="NUTRICIONISTA" onConfirmar={confirmarCancelacion}
+        onCerrar={() => setCitaPorCancelar(null)} />
     </>
   );
 }

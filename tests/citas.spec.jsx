@@ -52,12 +52,22 @@ describe('Mis citas del paciente', () => {
     expect(await screen.findByText('Aún no tienes citas. ¡Solicita la primera!')).toBeTruthy();
   });
 
-  it('cancela una cita activa y recarga el listado', async () => {
+  it('solicita confirmación en un modal antes de cancelar y recarga el listado', async () => {
     agendaApi.listarCitas.mockResolvedValue({ contenido: [CITA], totalPaginas: 1 });
     agendaApi.cancelarCita.mockResolvedValue({});
     renderizarEn(<MisCitas />);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Cancelar cita' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Confirmar cancelación de cita' });
+    expect(agendaApi.cancelarCita).not.toHaveBeenCalled();
+
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Mantener cita' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(agendaApi.cancelarCita).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar cita' }));
+    const dialogoConfirmar = screen.getByRole('dialog', { name: 'Confirmar cancelación de cita' });
+    await userEvent.click(within(dialogoConfirmar).getByRole('button', { name: 'Sí, cancelar cita' }));
 
     expect(agendaApi.cancelarCita).toHaveBeenCalledWith('c1', 'Cancelada por el paciente');
     expect(await screen.findByText('Cita cancelada')).toBeTruthy();
@@ -117,6 +127,8 @@ describe('Mis citas del paciente', () => {
     renderizarEn(<MisCitas />);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Cancelar cita' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Confirmar cancelación de cita' });
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Sí, cancelar cita' }));
 
     expect(await screen.findByText(/al menos 2 horas de anticipación/)).toBeTruthy();
   });
@@ -282,6 +294,22 @@ describe('Agenda del nutricionista', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Atención realizada' }));
 
     expect(agendaApi.registrarAtencionRealizada).toHaveBeenCalledWith('c1');
-    expect(screen.getByRole('link', { name: 'Ver ficha clínica' }).getAttribute('href')).toBe('/pacientes/p1/ficha-clinica');
+    expect((await screen.findByRole('link', { name: 'Ver ficha clínica' })).getAttribute('href')).toBe('/pacientes/p1/ficha-clinica');
+  });
+
+  it('pide confirmación en un modal antes de cancelar una cita confirmada en la agenda', async () => {
+    agendaApi.listarCitas.mockResolvedValue({ contenido: [{ ...CITA, estado: 'CONFIRMADA' }] });
+    agendaApi.cancelarCita.mockResolvedValue({});
+    renderizarEn(<Agenda />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Confirmar cancelación de cita' });
+    expect(agendaApi.cancelarCita).not.toHaveBeenCalled();
+
+    await userEvent.type(within(dialogo).getByLabelText('Motivo de la cancelación (opcional)'), 'Emergencia médica');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Sí, cancelar cita' }));
+
+    expect(agendaApi.cancelarCita).toHaveBeenCalledWith('c1', 'Emergencia médica');
+    expect(await screen.findByText('Cita cancelada')).toBeTruthy();
   });
 });
