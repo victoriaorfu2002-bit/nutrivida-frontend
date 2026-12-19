@@ -1,13 +1,13 @@
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { Boton } from '../ui/Boton.jsx';
 import { CampoTexto } from '../ui/Campo.jsx';
 import { EstadoConsulta } from '../ui/EstadoConsulta.jsx';
 import { useConsulta } from '../../hooks/useConsulta.js';
 import { agendaApi } from '../../servicios/agendaApi.js';
-import { fechaEnZonaHoraria, fechaLocalISO, formatearHora } from '../../utils/formatos.js';
+import { fechaEnZonaHoraria, fechaLocalISO, formatearFechaLarga, formatearHora } from '../../utils/formatos.js';
 
-const FILAS_VISIBLES = 3;
-const COLUMNAS_PREDETERMINADAS = 4;
+const LIMITE_POR_COLUMNA = 6;
+const HORA_INICIO_TARDE = 13;
 
 function ordenarSinDuplicados(horarios) {
   const porInicio = new Map();
@@ -19,21 +19,15 @@ function ordenarSinDuplicados(horarios) {
   return [...porInicio.values()].sort((a, b) => new Date(a.inicio) - new Date(b.inicio));
 }
 
-function contarColumnas(grilla) {
-  const plantilla = window.getComputedStyle(grilla).gridTemplateColumns;
-  if (!plantilla || plantilla === 'none') {
-    return 0;
-  }
-  return plantilla.split(' ').filter(Boolean).length;
+function esHorarioDeManana(horario) {
+  return Number(formatearHora(horario.inicio).slice(0, 2)) < HORA_INICIO_TARDE;
 }
 
 export default function SelectorHorario({ nutricionistaId, servicioId, seleccionado, onSeleccionar }) {
   const hoy = fechaLocalISO(new Date());
   const idGrilla = useId();
-  const refGrilla = useRef(null);
   const [fecha, setFecha] = useState(() => (seleccionado ? fechaEnZonaHoraria(seleccionado) : hoy));
   const [expandido, setExpandido] = useState(false);
-  const [columnas, setColumnas] = useState(COLUMNAS_PREDETERMINADAS);
   const { datos, cargando, error, recargar } = useConsulta(
     () => agendaApi.consultarDisponibilidad(nutricionistaId, { servicioId, fecha }),
     { nutricionistaId, servicioId, fecha },
@@ -50,21 +44,6 @@ export default function SelectorHorario({ nutricionistaId, servicioId, seleccion
     }
   }, [consultaFinalizada, seleccionado, seleccionDisponible, onSeleccionar]);
 
-  useEffect(() => {
-    const grilla = refGrilla.current;
-    if (!hayHorarios || !grilla || typeof ResizeObserver === 'undefined') {
-      return undefined;
-    }
-    const observador = new ResizeObserver(() => {
-      const cantidad = contarColumnas(grilla);
-      if (cantidad > 0) {
-        setColumnas(cantidad);
-      }
-    });
-    observador.observe(grilla);
-    return () => observador.disconnect();
-  }, [hayHorarios]);
-
   const cambiarFecha = (evento) => {
     const nuevaFecha = evento.target.value;
     if (!nuevaFecha || nuevaFecha === fecha) {
@@ -77,39 +56,61 @@ export default function SelectorHorario({ nutricionistaId, servicioId, seleccion
     }
   };
 
-  const limite = columnas * FILAS_VISIBLES;
-  const hayMas = horarios.length > limite;
-  const visibles = expandido || !hayMas ? horarios : horarios.slice(0, limite);
+  const horariosManana = horarios.filter(esHorarioDeManana);
+  const horariosTarde = horarios.filter((horario) => !esHorarioDeManana(horario));
+  const grupos = [
+    horariosManana.length > 0 && { clave: 'am', titulo: 'Mañana (AM)', horarios: horariosManana },
+    horariosTarde.length > 0 && { clave: 'pm', titulo: 'Tarde (PM)', horarios: horariosTarde },
+  ].filter(Boolean).map((grupo) => ({
+    ...grupo,
+    visibles: expandido ? grupo.horarios : grupo.horarios.slice(0, LIMITE_POR_COLUMNA),
+  }));
+
+  const totalVisibles = grupos.reduce((suma, grupo) => suma + grupo.visibles.length, 0);
+  const ocultos = horarios.length - totalVisibles;
+  const hayMas = expandido ? grupos.some((grupo) => grupo.horarios.length > LIMITE_POR_COLUMNA) : ocultos > 0;
   const seleccionOculta = Boolean(seleccionado) && seleccionDisponible
-    && !visibles.some((horario) => horario.inicio === seleccionado);
+    && !grupos.some((grupo) => grupo.visibles.some((horario) => horario.inicio === seleccionado));
 
   return (
-    <div>
-      <CampoTexto etiqueta="Fecha" id="fecha-cita" type="date" min={hoy} value={fecha} onChange={cambiarFecha} />
-      <EstadoConsulta cargando={cargando} error={error} onReintentar={recargar} vacio={!hayHorarios}
-        mensajeVacio="No hay horarios disponibles para esta fecha.">
-        {seleccionOculta && (
-          <p className="horario-seleccionado-aviso" role="status">
-            Horario seleccionado: {formatearHora(seleccionado)}
-          </p>
-        )}
-        <ul ref={refGrilla} id={idGrilla} className="grilla-horarios" aria-label="Horarios disponibles">
-          {visibles.map((horario) => (
-            <li key={horario.inicio}>
-              <Boton variante={seleccionado === horario.inicio ? 'primario' : 'contorno'}
-                aria-pressed={seleccionado === horario.inicio} onClick={() => onSeleccionar(horario.inicio)}>
-                {formatearHora(horario.inicio)}
-              </Boton>
-            </li>
-          ))}
-        </ul>
-        {hayMas && (
-          <Boton variante="contorno" aria-expanded={expandido} aria-controls={idGrilla}
-            onClick={() => setExpandido(!expandido)}>
-            {expandido ? 'Ver menos' : `Ver más horarios (${horarios.length - limite})`}
-          </Boton>
-        )}
-      </EstadoConsulta>
+    <div className="selector-horario">
+      <div className="selector-horario-fecha">
+        <CampoTexto etiqueta="Fecha" id="fecha-cita" type="date" min={hoy} value={fecha} onChange={cambiarFecha} />
+      </div>
+      <div className="selector-horario-bloques">
+        <p className="selector-horario-titulo">Horarios disponibles para el {formatearFechaLarga(fecha)}</p>
+        <EstadoConsulta cargando={cargando} error={error} onReintentar={recargar} vacio={!hayHorarios}
+          mensajeVacio="No hay horarios disponibles para esta fecha.">
+          {seleccionOculta && (
+            <p className="horario-seleccionado-aviso" role="status">
+              Horario seleccionado: {formatearHora(seleccionado)}
+            </p>
+          )}
+          <div id={idGrilla} className="columnas-horarios" role="list" aria-label="Horarios disponibles">
+            {grupos.map((grupo) => (
+              <div key={grupo.clave} className="columna-horarios" role="group" aria-label={grupo.titulo}>
+                <p className="columna-horarios-titulo">{grupo.titulo}</p>
+                <div className="lista-horarios">
+                  {grupo.visibles.map((horario) => (
+                    <div key={horario.inicio} role="listitem">
+                      <Boton variante={seleccionado === horario.inicio ? 'primario' : 'contorno'}
+                        aria-pressed={seleccionado === horario.inicio} onClick={() => onSeleccionar(horario.inicio)}>
+                        {formatearHora(horario.inicio)}
+                      </Boton>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+          {hayMas && (
+            <Boton variante="contorno" aria-expanded={expandido} aria-controls={idGrilla}
+              onClick={() => setExpandido(!expandido)}>
+              {expandido ? 'Ver menos' : `Ver más horarios (${ocultos})`}
+            </Boton>
+          )}
+        </EstadoConsulta>
+      </div>
     </div>
   );
 }

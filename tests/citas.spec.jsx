@@ -52,12 +52,22 @@ describe('Mis citas del paciente', () => {
     expect(await screen.findByText('Aún no tienes citas. ¡Solicita la primera!')).toBeTruthy();
   });
 
-  it('cancela una cita activa y recarga el listado', async () => {
+  it('solicita confirmación en un modal antes de cancelar y recarga el listado', async () => {
     agendaApi.listarCitas.mockResolvedValue({ contenido: [CITA], totalPaginas: 1 });
     agendaApi.cancelarCita.mockResolvedValue({});
     renderizarEn(<MisCitas />);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Cancelar cita' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Confirmar cancelación de cita' });
+    expect(agendaApi.cancelarCita).not.toHaveBeenCalled();
+
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Mantener cita' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(agendaApi.cancelarCita).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Cancelar cita' }));
+    const dialogoConfirmar = screen.getByRole('dialog', { name: 'Confirmar cancelación de cita' });
+    await userEvent.click(within(dialogoConfirmar).getByRole('button', { name: 'Sí, cancelar cita' }));
 
     expect(agendaApi.cancelarCita).toHaveBeenCalledWith('c1', 'Cancelada por el paciente');
     expect(await screen.findByText('Cita cancelada')).toBeTruthy();
@@ -117,6 +127,8 @@ describe('Mis citas del paciente', () => {
     renderizarEn(<MisCitas />);
 
     await userEvent.click(await screen.findByRole('button', { name: 'Cancelar cita' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Confirmar cancelación de cita' });
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Sí, cancelar cita' }));
 
     expect(await screen.findByText(/al menos 2 horas de anticipación/)).toBeTruthy();
   });
@@ -145,7 +157,7 @@ describe('Solicitud de cita', () => {
     ]);
   });
 
-  it('guía el flujo servicio, profesional, horario y motivo hasta enviar la solicitud', async () => {
+  it('guía el flujo servicio, profesional, horario y motivo hasta la vista de confirmación y envío', async () => {
     agendaApi.solicitarCita.mockResolvedValue({ id: 'c9' });
     renderizarEn(
       <Routes>
@@ -160,7 +172,15 @@ describe('Solicitud de cita', () => {
     const horarios = await screen.findByRole('list', { name: 'Horarios disponibles' });
     await userEvent.click(within(horarios).getAllByRole('button')[0]);
     await userEvent.type(screen.getByLabelText('Motivo'), 'Control de peso mensual');
-    await userEvent.click(screen.getByRole('button', { name: 'Enviar solicitud' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Revisar reserva' }));
+
+    expect(screen.getByRole('heading', { name: 'Confirmación de reserva' })).toBeTruthy();
+    expect(screen.getByText('Control nutricional')).toBeTruthy();
+    expect(screen.getByText('Ana Ficticia')).toBeTruthy();
+    expect(screen.getByText('Control de peso mensual')).toBeTruthy();
+    expect(agendaApi.solicitarCita).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar y enviar solicitud' }));
 
     expect(await screen.findByText('Listado de mis citas')).toBeTruthy();
     expect(agendaApi.solicitarCita).toHaveBeenCalledWith({
@@ -168,16 +188,23 @@ describe('Solicitud de cita', () => {
     });
   });
 
-  it('exige un motivo antes de enviar y muestra el resumen seleccionado', async () => {
+  it('exige un motivo antes de pasar a la confirmación y permite volver a editar', async () => {
     renderizarEn(<SolicitarCita />, '/mis-citas/nueva?servicioId=s1&nutricionistaId=n1');
 
     const horarios = await screen.findByRole('list', { name: 'Horarios disponibles' });
     await userEvent.click(within(horarios).getAllByRole('button')[0]);
-    await userEvent.click(screen.getByRole('button', { name: 'Enviar solicitud' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Revisar reserva' }));
 
     expect(screen.getByText(/Describe brevemente el motivo/)).toBeTruthy();
-    expect(screen.getByText('Nutricionista: Ana Ficticia')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Confirmación de reserva' })).toBeNull();
     expect(agendaApi.solicitarCita).not.toHaveBeenCalled();
+
+    await userEvent.type(screen.getByLabelText('Motivo'), 'Evaluación nutricional');
+    await userEvent.click(screen.getByRole('button', { name: 'Revisar reserva' }));
+    expect(screen.getByRole('heading', { name: 'Confirmación de reserva' })).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a editar' }));
+    expect(screen.getByLabelText('Motivo').value).toBe('Evaluación nutricional');
   });
 
   it('muestra el conflicto cuando el horario fue tomado por otra persona', async () => {
@@ -187,7 +214,8 @@ describe('Solicitud de cita', () => {
     const horarios = await screen.findByRole('list', { name: 'Horarios disponibles' });
     await userEvent.click(within(horarios).getAllByRole('button')[0]);
     await userEvent.type(screen.getByLabelText('Motivo'), 'Control mensual');
-    await userEvent.click(screen.getByRole('button', { name: 'Enviar solicitud' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Revisar reserva' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar y enviar solicitud' }));
 
     expect(await screen.findByText('El horario seleccionado ya no está disponible')).toBeTruthy();
   });
@@ -266,6 +294,53 @@ describe('Agenda del nutricionista', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Atención realizada' }));
 
     expect(agendaApi.registrarAtencionRealizada).toHaveBeenCalledWith('c1');
-    expect(screen.getByRole('link', { name: 'Ver ficha clínica' }).getAttribute('href')).toBe('/pacientes/p1/ficha-clinica');
+    expect((await screen.findByRole('link', { name: 'Ver ficha clínica' })).getAttribute('href')).toBe('/pacientes/p1/ficha-clinica');
+  });
+
+  it('pide confirmación en un modal antes de cancelar una cita confirmada en la agenda', async () => {
+    agendaApi.listarCitas.mockResolvedValue({ contenido: [{ ...CITA, estado: 'CONFIRMADA' }] });
+    agendaApi.cancelarCita.mockResolvedValue({});
+    renderizarEn(<Agenda />);
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Cancelar' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Confirmar cancelación de cita' });
+    expect(agendaApi.cancelarCita).not.toHaveBeenCalled();
+
+    await userEvent.type(within(dialogo).getByLabelText('Motivo de la cancelación (opcional)'), 'Emergencia médica');
+    await userEvent.click(within(dialogo).getByRole('button', { name: 'Sí, cancelar cita' }));
+
+    expect(agendaApi.cancelarCita).toHaveBeenCalledWith('c1', 'Emergencia médica');
+    expect(await screen.findByText('Cita cancelada')).toBeTruthy();
+  });
+
+  it('permite filtrar citas por fecha y días previos en la agenda', async () => {
+    agendaApi.listarCitas.mockResolvedValue({ contenido: [] });
+    renderizarEn(<Agenda />);
+
+    await screen.findByLabelText('Desde');
+    await userEvent.type(screen.getByLabelText('Desde'), '2026-11-01');
+    await userEvent.type(screen.getByLabelText('Hasta'), '2026-11-05');
+
+    expect(agendaApi.listarCitas).toHaveBeenLastCalledWith(expect.objectContaining({
+      estado: 'SOLICITADA',
+      tamano: 50,
+      desde: expect.any(String),
+      hasta: expect.any(String),
+    }));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Limpiar fechas' }));
+    expect(screen.getByLabelText('Desde').value).toBe('');
+    expect(screen.getByLabelText('Hasta').value).toBe('');
+  });
+
+  it('muestra aviso cuando el rango de fechas en la agenda es inválido', async () => {
+    agendaApi.listarCitas.mockResolvedValue({ contenido: [] });
+    renderizarEn(<Agenda />);
+
+    await screen.findByLabelText('Desde');
+    await userEvent.type(screen.getByLabelText('Desde'), '2026-11-10');
+    await userEvent.type(screen.getByLabelText('Hasta'), '2026-11-05');
+
+    expect(screen.getByText('La fecha inicial no puede ser posterior a la fecha final.')).toBeTruthy();
   });
 });

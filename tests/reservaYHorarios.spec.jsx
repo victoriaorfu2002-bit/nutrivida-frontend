@@ -59,7 +59,9 @@ async function elegirPrimerHorarioYEnviar() {
   const horarios = await screen.findByRole('list', { name: 'Horarios disponibles' });
   await userEvent.click(within(horarios).getAllByRole('button')[0]);
   await userEvent.type(screen.getByLabelText('Motivo'), 'Consulta ficticia de control');
-  await userEvent.click(screen.getByRole('button', { name: 'Enviar solicitud' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Revisar reserva' }));
+  await screen.findByRole('heading', { name: 'Confirmación de reserva' });
+  await userEvent.click(screen.getByRole('button', { name: 'Confirmar y enviar solicitud' }));
   await screen.findByText('Listado de mis citas');
 }
 
@@ -125,14 +127,10 @@ describe('Reserva de citas', () => {
     renderizarSolicitud('/mis-citas/nueva?nutricionistaId=n-ficticio');
 
     expect(await screen.findByText('Profesional Ficticio Uno')).toBeTruthy();
-    expect(screen.getByText('Nutricionista: Profesional Ficticio Uno')).toBeTruthy();
-    expect(screen.queryByText(/^Servicio:/)).toBeNull();
 
     await userEvent.selectOptions(await screen.findByLabelText('Servicio'), 's-control');
     expect(await screen.findByRole('list', { name: 'Horarios disponibles' })).toBeTruthy();
     expect(screen.queryByLabelText('Nutricionista')).toBeNull();
-    expect(screen.getByText('Servicio: Control ficticio')).toBeTruthy();
-    expect(screen.getByText(/30 min · \$20\.000/)).toBeTruthy();
 
     await elegirPrimerHorarioYEnviar();
     expect(agendaApi.solicitarCita).toHaveBeenCalledWith(expect.objectContaining({
@@ -149,7 +147,7 @@ describe('Reserva de citas', () => {
     await screen.findByRole('list', { name: 'Horarios disponibles' });
 
     expect(screen.queryByLabelText('Nutricionista')).toBeNull();
-    expect(screen.getByText('Nutricionista: Profesional Ficticio Dos')).toBeTruthy();
+    expect(screen.getByText('Profesional Ficticio Dos')).toBeTruthy();
     expect(clinicoApi.listarNutricionistas).toHaveBeenCalledWith({ servicioId: 's-deporte', pagina: 0, tamano: 100 });
   });
 
@@ -162,7 +160,7 @@ describe('Reserva de citas', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Elegir otro servicio' }));
     expect(screen.getByLabelText('Servicio').value).toBe('');
-    expect(screen.getByText('Nutricionista: Profesional Ficticio Uno')).toBeTruthy();
+    expect(screen.getByText('Profesional Ficticio Uno')).toBeTruthy();
 
     await userEvent.selectOptions(screen.getByLabelText('Servicio'), 's-deporte');
     await screen.findByText(/no ofrece/);
@@ -214,9 +212,7 @@ describe('Reserva de citas', () => {
     renderizarSolicitud('/mis-citas/nueva');
 
     await userEvent.selectOptions(await screen.findByLabelText('Servicio'), 's-control');
-    expect(screen.queryByText(/^Nutricionista:/)).toBeNull();
     await userEvent.selectOptions(await screen.findByLabelText('Nutricionista'), 'n-ficticio');
-    expect(screen.getByText('Nutricionista: Profesional Ficticio Uno')).toBeTruthy();
 
     await elegirPrimerHorarioYEnviar();
     expect(agendaApi.solicitarCita).toHaveBeenCalledWith(expect.objectContaining({
@@ -251,56 +247,57 @@ describe('Reserva de citas', () => {
     expect(clinicoApi.listarServicios).toHaveBeenCalledWith({ pagina: 1, tamano: 100 });
   });
 
-  it('conserva al profesional en el resumen al quitar el servicio sin preselección', async () => {
-    renderizarSolicitud('/mis-citas/nueva');
-
-    await userEvent.selectOptions(await screen.findByLabelText('Servicio'), 's-control');
-    await userEvent.selectOptions(await screen.findByLabelText('Nutricionista'), 'n-ficticio-2');
-    await userEvent.click(screen.getByRole('button', { name: /^Quitar Servicio/ }));
-
-    expect(screen.getByText('Nutricionista: Profesional Ficticio Dos')).toBeTruthy();
-    expect(screen.queryByText(/^Servicio:/)).toBeNull();
-
-    await userEvent.selectOptions(screen.getByLabelText('Servicio'), 's-deporte');
-    expect((await screen.findByLabelText('Nutricionista')).value).toBe('n-ficticio-2');
-    await elegirPrimerHorarioYEnviar();
-    expect(agendaApi.solicitarCita).toHaveBeenCalledWith(expect.objectContaining({
-      nutricionistaId: 'n-ficticio-2', servicioId: 's-deporte',
-    }));
-  });
-
-  it('muestra la fecha y hora del resumen en formato de 24 horas', async () => {
+  it('muestra el resumen en una vista aparte de confirmación con formato de 24 horas y permite volver a editar', async () => {
     prepararDisponibilidad([{ inicio: '2026-11-20T20:30:00.000Z', fin: '2026-11-20T21:00:00.000Z' }]);
     renderizarSolicitud('/mis-citas/nueva?nutricionistaId=n-ficticio');
 
     await userEvent.selectOptions(await screen.findByLabelText('Servicio'), 's-control');
     const horarios = await screen.findByRole('list', { name: 'Horarios disponibles' });
     await userEvent.click(within(horarios).getByRole('button', { name: '17:30' }));
+    expect(screen.queryByRole('heading', { name: 'Resumen de tu reserva' })).toBeNull();
 
-    expect(screen.getByText('Fecha y hora: 20-11-2026, 17:30')).toBeTruthy();
+    await userEvent.type(screen.getByLabelText('Motivo'), 'Control de nutrición deportiva');
+    await userEvent.click(screen.getByRole('button', { name: 'Revisar reserva' }));
+
+    expect(screen.getByRole('heading', { name: 'Confirmación de reserva' })).toBeTruthy();
+    expect(screen.getByText('Control ficticio')).toBeTruthy();
+    expect(screen.getByText(/30 min · \$20\.000/)).toBeTruthy();
+    expect(screen.getByText('Profesional Ficticio Uno')).toBeTruthy();
+    expect(screen.getByText('20-11-2026, 17:30')).toBeTruthy();
+    expect(screen.getByText('Control de nutrición deportiva')).toBeTruthy();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Volver a editar' }));
+    expect(screen.getByLabelText('Servicio').value).toBe('s-control');
+    expect(screen.getByLabelText('Motivo').value).toBe('Control de nutrición deportiva');
   });
 
-  it('quita solo el elemento indicado del resumen', async () => {
-    renderizarSolicitud('/mis-citas/nueva?nutricionistaId=n-ficticio');
+  it('muestra especialidad, resumen del profesional y acceso a su perfil al seleccionarlo en la reserva', async () => {
+    const profesionalDetallado = {
+      ...PROFESIONAL_UNO,
+      titulo: 'Nutricionista clínica',
+      especialidades: ['Obesidad y síndrome metabólico'],
+      experiencia: '8 años en consulta clínica',
+      biografia: 'Enfoque basado en hábitos sostenibles.',
+    };
+    clinicoApi.listarNutricionistas.mockResolvedValue({
+      contenido: [profesionalDetallado], pagina: 0, tamano: 100, totalElementos: 1, totalPaginas: 1,
+    });
+    renderizarSolicitud('/mis-citas/nueva');
 
     await userEvent.selectOptions(await screen.findByLabelText('Servicio'), 's-control');
-    const horarios = await screen.findByRole('list', { name: 'Horarios disponibles' });
-    await userEvent.click(within(horarios).getAllByRole('button')[0]);
-    expect(screen.getByText(/^Fecha y hora:/)).toBeTruthy();
+    const selector = await screen.findByLabelText('Nutricionista');
+    expect(within(selector).getByRole('option', {
+      name: 'Profesional Ficticio Uno — Obesidad y síndrome metabólico',
+    })).toBeTruthy();
 
-    await userEvent.click(screen.getByRole('button', { name: /^Quitar Fecha y hora/ }));
-    expect(screen.queryByText(/^Fecha y hora:/)).toBeNull();
-    expect(screen.getByText('Servicio: Control ficticio')).toBeTruthy();
-    expect(screen.getByText('Nutricionista: Profesional Ficticio Uno')).toBeTruthy();
+    await userEvent.selectOptions(selector, 'n-ficticio');
+    expect(screen.getByText('Nutricionista clínica')).toBeTruthy();
+    expect(screen.getByText('8 años en consulta clínica')).toBeTruthy();
 
-    await userEvent.click(screen.getByRole('button', { name: /^Quitar Servicio/ }));
-    expect(screen.queryByText(/^Servicio:/)).toBeNull();
-    expect(screen.getByLabelText('Servicio').value).toBe('');
-    expect(screen.getByText('Nutricionista: Profesional Ficticio Uno')).toBeTruthy();
-
-    await userEvent.click(screen.getByRole('button', { name: /^Quitar Nutricionista/ }));
-    expect(screen.queryByText(/^Nutricionista:/)).toBeNull();
-    expect(screen.queryByRole('button', { name: 'Cambiar profesional' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Ver perfil' }));
+    const dialogo = screen.getByRole('dialog', { name: 'Profesional Ficticio Uno' });
+    expect(within(dialogo).getByText('Enfoque basado en hábitos sostenibles.')).toBeTruthy();
+    expect(within(dialogo).queryByRole('link', { name: 'Reservar con este profesional' })).toBeNull();
   });
 });
 
@@ -318,24 +315,50 @@ describe('Selector de horarios', () => {
     vi.clearAllMocks();
   });
 
-  it('muestra horas individuales ordenadas, sin duplicados y limitadas a tres filas', async () => {
+  it('muestra horas individuales ordenadas, sin duplicados, separadas en AM y PM con límite por columna', async () => {
     const horarios = generarHorarios(20);
     prepararDisponibilidad([...horarios].reverse().concat(horarios[0]));
     render(<SelectorHorario nutricionistaId="n-ficticio" servicioId="s-control" seleccionado="" onSeleccionar={vi.fn()} />);
 
     const lista = await screen.findByRole('list', { name: 'Horarios disponibles' });
-    const botones = within(lista).getAllByRole('button');
-    expect(botones).toHaveLength(12);
-    expect(botones[0].textContent).toBe('09:00');
-    expect(botones[1].textContent).toBe('09:30');
+    const manana = within(lista).getByRole('group', { name: 'Mañana (AM)' });
+    const tarde = within(lista).getByRole('group', { name: 'Tarde (PM)' });
+    expect(within(manana).getAllByRole('button')).toHaveLength(6);
+    expect(within(tarde).getAllByRole('button')).toHaveLength(6);
+    expect(within(manana).getAllByRole('button')[0].textContent).toBe('09:00');
+    expect(within(tarde).getAllByRole('button')[0].textContent).toBe('13:00');
 
     await userEvent.click(screen.getByRole('button', { name: 'Ver más horarios (8)' }));
-    expect(within(lista).getAllByRole('button')).toHaveLength(20);
-    expect(within(lista).getAllByRole('button')[19].textContent).toBe('18:30');
+    expect(within(manana).getAllByRole('button')).toHaveLength(8);
+    expect(within(tarde).getAllByRole('button')).toHaveLength(12);
+    expect(within(tarde).getAllByRole('button')[11].textContent).toBe('18:30');
     expect(screen.getByRole('button', { name: 'Ver menos' }).getAttribute('aria-expanded')).toBe('true');
 
     await userEvent.click(screen.getByRole('button', { name: 'Ver menos' }));
     expect(within(lista).getAllByRole('button')).toHaveLength(12);
+  });
+
+  it('muestra solo la columna correspondiente cuando existen horarios únicamente en AM o en PM', async () => {
+    prepararDisponibilidad([
+      { inicio: '2026-11-20T12:00:00.000Z', fin: '2026-11-20T12:30:00.000Z' },
+      { inicio: '2026-11-20T15:30:00.000Z', fin: '2026-11-20T16:00:00.000Z' },
+    ]);
+    const { unmount } = render(<SelectorHorario nutricionistaId="n-ficticio" servicioId="s-control" seleccionado="" onSeleccionar={vi.fn()} />);
+
+    const listaAm = await screen.findByRole('list', { name: 'Horarios disponibles' });
+    expect(within(listaAm).getByRole('group', { name: 'Mañana (AM)' })).toBeTruthy();
+    expect(within(listaAm).queryByRole('group', { name: 'Tarde (PM)' })).toBeNull();
+    unmount();
+
+    prepararDisponibilidad([
+      { inicio: '2026-11-20T16:00:00.000Z', fin: '2026-11-20T16:30:00.000Z' },
+      { inicio: '2026-11-20T18:00:00.000Z', fin: '2026-11-20T18:30:00.000Z' },
+    ]);
+    render(<SelectorHorario nutricionistaId="n-ficticio" servicioId="s-control" seleccionado="" onSeleccionar={vi.fn()} />);
+
+    const listaPm = await screen.findByRole('list', { name: 'Horarios disponibles' });
+    expect(within(listaPm).queryByRole('group', { name: 'Mañana (AM)' })).toBeNull();
+    expect(within(listaPm).getByRole('group', { name: 'Tarde (PM)' })).toBeTruthy();
   });
 
   it('mantiene reconocible un horario seleccionado oculto al contraer', async () => {

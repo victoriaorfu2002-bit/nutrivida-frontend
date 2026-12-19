@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 
-const ENFOCABLES = 'a[href], button:not([disabled])';
+const ENFOCABLES = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled])';
 const dialogosAbiertos = [];
 
 export default function Dialogo({ titulo, onCerrar, amplio = false, children }) {

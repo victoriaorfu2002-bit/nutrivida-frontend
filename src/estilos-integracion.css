@@ -541,6 +541,110 @@ main .overflow-x-auto { border-radius: .7rem; }
 .resumen-reserva-detalle { display: block; color: #50625a; font-size: .8rem; }
 .resumen-servicios .boton { min-height: 32px; padding: .25rem .65rem; font-size: .8rem; }
 
+.ficha-profesional-reserva {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: .75rem 1rem;
+  margin-top: .75rem;
+  padding: .85rem 1rem;
+  border: 1px solid #e5ede7;
+  border-radius: .75rem;
+  background: #f8fbf9;
+}
+.ficha-profesional-reserva-info {
+  display: flex;
+  flex: 1 1 14rem;
+  align-items: flex-start;
+  gap: .75rem;
+  min-width: 0;
+}
+
+.resumen-confirmacion {
+  display: grid;
+  gap: .75rem;
+  margin: 0;
+}
+.resumen-confirmacion > div {
+  padding: .75rem 1rem;
+  border: 1px solid #e5ede7;
+  border-radius: .75rem;
+  background: #f8fbf9;
+}
+.resumen-confirmacion dt {
+  margin-bottom: .15rem;
+  font-size: .78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  color: #4d6a60;
+}
+.resumen-confirmacion dd {
+  margin: 0;
+  color: #193b2e;
+  font-size: .95rem;
+}
+
+.selector-horario {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-width: 24rem;
+}
+.selector-horario-fecha {
+  max-width: 18rem;
+}
+.selector-horario-fecha > .mb-4 {
+  margin-bottom: 0;
+}
+.selector-horario-bloques {
+  padding-top: 1rem;
+  border-top: 1px solid #e5ede7;
+}
+.selector-horario-titulo {
+  margin-bottom: .75rem;
+  font-size: .9rem;
+  font-weight: 600;
+  color: #193b2e;
+}
+.columnas-horarios {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 1rem;
+  margin-bottom: .75rem;
+}
+.columna-horarios-titulo {
+  margin-bottom: .5rem;
+  font-size: .8rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .03em;
+  color: #4d6a60;
+}
+.lista-horarios {
+  display: flex;
+  flex-direction: column;
+  gap: .5rem;
+}
+.lista-horarios .boton {
+  width: 100%;
+  font-variant-numeric: tabular-nums;
+}
+
+.filtros-agenda {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: .75rem 1rem;
+  align-items: end;
+}
+.filtros-agenda-atajos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+}
+
 .grilla-horarios {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));

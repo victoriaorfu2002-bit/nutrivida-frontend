@@ -42,7 +42,7 @@ export function ContenidoPerfil({ profesional, catalogo, Encabezado = 'h3' }) {
   );
 }
 
-export default function PerfilProfesional({ profesional, onCerrar }) {
+export default function PerfilProfesional({ profesional, onCerrar, mostrarReserva = true }) {
   const catalogo = useConsulta(() => clinicoApi.listarServicios({ tamano: 50 }));
 
   return (
@@ -58,7 +58,9 @@ export default function PerfilProfesional({ profesional, onCerrar }) {
       <ContenidoPerfil profesional={profesional} catalogo={catalogo} />
 
       <div className="dialogo-acciones mt-3">
-        <BotonReservar destino={`/mis-citas/nueva?nutricionistaId=${profesional.id}`} etiqueta="Reservar con este profesional" />
+        {mostrarReserva && (
+          <BotonReservar destino={`/mis-citas/nueva?nutricionistaId=${profesional.id}`} etiqueta="Reservar con este profesional" />
+        )}
         <Boton variante="suave" onClick={onCerrar}>Cerrar</Boton>
       </div>
     </Dialogo>

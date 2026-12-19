@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLocation } from 'react-router-dom';
 import SelectorHorario from '../components/citas/SelectorHorario.jsx';
 import BannerRecordatorios from '../components/citas/BannerRecordatorios.jsx';
+import DialogoCancelarCita from '../components/citas/DialogoCancelarCita.jsx';
 import PanelPagoSimulado from '../components/citas/PanelPagoSimulado.jsx';
 import Contenedor from '../components/layout/Contenedor.jsx';
 import { Boton, EnlaceBoton } from '../components/ui/Boton.jsx';
@@ -28,7 +29,7 @@ function PanelReprogramacion({ cita, onConfirmar, onCancelar }) {
   );
 }
 
-function TarjetaCita({ cita, onAccion, onReprogramar }) {
+function TarjetaCita({ cita, onSolicitarCancelacion, onReprogramar }) {
   const [reprogramando, setReprogramando] = useState(false);
   const activa = cita.estado === 'SOLICITADA' || cita.estado === 'CONFIRMADA';
 
@@ -48,7 +49,7 @@ function TarjetaCita({ cita, onAccion, onReprogramar }) {
       {activa && (
         <div className="mt-3 flex flex-wrap gap-2">
           <Boton variante="contorno" onClick={() => setReprogramando(!reprogramando)}>Reprogramar</Boton>
-          <Boton variante="peligro" onClick={() => onAccion(() => agendaApi.cancelarCita(cita.id, 'Cancelada por el paciente'), 'Cita cancelada')}>
+          <Boton variante="peligro" onClick={() => onSolicitarCancelacion(cita)}>
             Cancelar cita
           </Boton>
         </div>
@@ -68,6 +69,7 @@ function TarjetaCita({ cita, onAccion, onReprogramar }) {
 export default function MisCitas() {
   const ubicacion = useLocation();
   const [pagina, setPagina] = useState(0);
+  const [citaPorCancelar, setCitaPorCancelar] = useState(null);
   const [resultado, setResultado] = useState({ tipo: 'exito', texto: ubicacion.state?.mensaje ?? '' });
   const { datos, cargando, error, recargar } = useConsulta(
     () => agendaApi.listarCitas({ pagina, tamano: 10, descendente: true }),
@@ -84,6 +86,12 @@ export default function MisCitas() {
     }
   };
 
+  const confirmarCancelacion = async (motivo) => {
+    const cita = citaPorCancelar;
+    setCitaPorCancelar(null);
+    await ejecutar(() => agendaApi.cancelarCita(cita.id, motivo), 'Cita cancelada');
+  };
+
   return (
     <Contenedor titulo="Mis citas" descripcion="Revisa, paga, reprograma o cancela tus atenciones."
       acciones={<EnlaceBoton to="/mis-citas/nueva">Solicitar nueva cita</EnlaceBoton>}>
@@ -93,13 +101,15 @@ export default function MisCitas() {
         vacio={datos?.contenido.length === 0} mensajeVacio="Aún no tienes citas. ¡Solicita la primera!">
         <ul className="space-y-3">
           {datos?.contenido.map((cita) => (
-            <TarjetaCita key={cita.id} cita={cita} onAccion={ejecutar}
+            <TarjetaCita key={cita.id} cita={cita} onSolicitarCancelacion={setCitaPorCancelar}
               onReprogramar={(citaId, inicio) =>
                 ejecutar(() => agendaApi.reprogramarCita(citaId, inicio, 'Reprogramada por el paciente'), 'Cita reprogramada; queda pendiente de confirmación')} />
           ))}
         </ul>
         <Paginador pagina={pagina} totalPaginas={datos?.totalPaginas} onCambiar={setPagina} />
       </EstadoConsulta>
+      <DialogoCancelarCita cita={citaPorCancelar} rol="PACIENTE" onConfirmar={confirmarCancelacion}
+        onCerrar={() => setCitaPorCancelar(null)} />
     </Contenedor>
   );
 }
