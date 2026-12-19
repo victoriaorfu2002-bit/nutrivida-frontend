@@ -5,7 +5,7 @@ services:
     container_name: nutrivida-frontend
     image: ${REGISTRO_IMAGENES:-chiguin/nutrivida}:frontend-${ETIQUETA_IMAGENES:-aws}
     build:
-      context: ../../../frontend
+      context: .
     restart: unless-stopped
     environment:
       IP_BACKEND_PRIVADA: ${IP_BACKEND_PRIVADA:?Defina IP_BACKEND_PRIVADA en el archivo .env}
